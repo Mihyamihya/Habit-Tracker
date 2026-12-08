@@ -744,6 +744,16 @@
 
       </div>
 
+      <h2 class="section-title">Datensicherung</h2>
+      <div class="card">
+        <div class="habit-form">
+          <button class="small-button selected" type="button" id="export">Daten sichern</button>
+          <button class="small-button" type="button" id="import">Daten wiederherstellen</button>
+          <input type="file" id="import-file" accept=".json,application/json" hidden>
+        </div>
+        <div class="setting-description" id="backup-info" role="status"></div>
+      </div>
+
       <h2 class="section-title">Konto</h2>
 
       <div class="placeholder">
@@ -821,7 +831,10 @@
 
   const lang = localStorage.getItem('language') || 'de';
   const tr = (de, ja) => lang === 'ja' ? ja : de;
-  const JA = {"Heatmap": "ヒートマップ",
+  const JA = {"Datensicherung": "バックアップ",
+    "Daten sichern": "データを保存",
+    "Daten wiederherstellen": "データを復元",
+    "Heatmap": "ヒートマップ",
     "Vorheriges Jahr": "前の年",
     "Nächstes Jahr": "次の年",
     "Streak": "連続記録",
@@ -1574,6 +1587,72 @@
 
   document.addEventListener('visibilitychange', () => { if (!document.hidden) renderCalendar(); });
   renderCalendar();
+
+  // DATENSICHERUNG
+
+  const BACKUP_KEYS = ['habits', 'categories', 'sessions', 'run', 'events', 'wake', 'category', 'theme', 'font', 'language'];
+
+  function showBackupInfo() {
+    const last = localStorage.getItem('lastBackup');
+    $('backup-info').textContent = last
+      ? tr('Letzte Sicherung: ', '最後のバックアップ：') + last
+      : tr('Noch keine Sicherung erstellt.', 'バックアップはまだありません。');
+  }
+
+  $('export').addEventListener('click', async () => {
+    const data = {};
+    BACKUP_KEYS.forEach(key => {
+      const value = localStorage.getItem(key);
+      if (value !== null) data[key] = value;
+    });
+    const name = 'habit-backup-' + dayKey(today()) + '.json';
+    const file = new File([JSON.stringify({ app: 'habit-tracker', data })], name, { type: 'application/json' });
+
+    // Am Handy das Teilen-Menü öffnen, sonst herunterladen
+    if (matchMedia('(pointer: coarse)').matches && navigator.canShare && navigator.canShare({ files: [file] })) {
+      try { await navigator.share({ files: [file] }); }
+      catch (error) { if (error.name === 'AbortError') return; download(file); }
+    } else {
+      download(file);
+    }
+    localStorage.setItem('lastBackup', dayKey(today()));
+    showBackupInfo();
+  });
+
+  function download(file) {
+    const link = document.createElement('a');
+    link.href = URL.createObjectURL(file);
+    link.download = file.name;
+    link.click();
+    setTimeout(() => URL.revokeObjectURL(link.href), 10000);
+  }
+
+  $('import').addEventListener('click', () => $('import-file').click());
+  $('import-file').addEventListener('change', async () => {
+    const file = $('import-file').files[0];
+    $('import-file').value = '';
+    if (!file) return;
+    let data;
+    try {
+      const backup = JSON.parse(await file.text());
+      data = backup.data;
+      if (backup.app !== 'habit-tracker' || !Array.isArray(JSON.parse(data.habits))) throw new Error();
+      ['categories', 'sessions', 'events'].forEach(key => {
+        if (key in data && !Array.isArray(JSON.parse(data[key]))) throw new Error();
+      });
+    } catch (error) {
+      alert(tr('Das ist keine gültige Sicherungsdatei.', '正しいバックアップファイルではありません。'));
+      return;
+    }
+    if (!confirm(tr('Alle aktuellen Daten durch die Sicherung ersetzen?', '現在のデータをすべてバックアップで置き換えますか？'))) return;
+    BACKUP_KEYS.forEach(key => {
+      if (typeof data[key] === 'string') localStorage.setItem(key, data[key]);
+      else localStorage.removeItem(key);
+    });
+    location.reload();
+  });
+
+  showBackupInfo();
 
 </script>
 
