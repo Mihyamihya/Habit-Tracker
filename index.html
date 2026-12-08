@@ -320,6 +320,19 @@
     .compact .card-value { font-size: 19px; }
     .compact .card-description { display: none; }
 
+    .heat-scroll { overflow-x: auto; padding: 3px; }
+    .heat { display: grid; grid-auto-flow: column; grid-template-rows: repeat(7, 12px); grid-auto-columns: 12px; gap: 2px; width: max-content; margin: 0 auto; }
+    .cell { border: none; padding: 0; border-radius: 2px; background: #d9d8df; }
+    .cell.l0 { background: #ececf1; }
+    .cell.l1 { background: #cdb9f2; }
+    .cell.l2 { background: #8051dc; }
+    .cell.l3 { background: #c76aa8; }
+    .cell.l4 { background: #f28a48; }
+    .cell.now { outline: 2px solid var(--text); }
+    .heat-year { display: flex; justify-content: center; align-items: center; gap: 12px; margin: 10px 0; color: var(--muted); }
+    .heat-stats { display: flex; flex-wrap: wrap; justify-content: center; gap: 6px 18px; }
+    .heat-stats strong { color: var(--purple); }
+
     /* TIMER */
 
     .clock-card { text-align: center; margin-bottom: 24px; }
@@ -653,6 +666,18 @@
       <div class="card" id="chart"></div>
       <div class="setting-description">Ein voller Balken entspricht im Schnitt 2 Stunden pro Tag.</div>
 
+      <h2 class="section-title">Heatmap</h2>
+      <div class="card">
+        <div class="heat-scroll" id="heat-scroll"><div class="heat" id="heat"></div></div>
+        <div class="heat-year">
+          <button class="small-button" id="year-back" aria-label="Vorheriges Jahr">‹</button>
+          <span id="heat-year"></span>
+          <button class="small-button" id="year-next" aria-label="Nächstes Jahr">›</button>
+        </div>
+        <div class="heat-stats" id="heat-stats"></div>
+        <div class="setting-description" id="heat-info" role="status"></div>
+      </div>
+
     </section>
 
     <!-- PAGE 5: SETTINGS -->
@@ -789,7 +814,10 @@
 
   const lang = localStorage.getItem('language') || 'de';
   const tr = (de, ja) => lang === 'ja' ? ja : de;
-  const JA = {"Streak": "連続記録",
+  const JA = {"Heatmap": "ヒートマップ",
+    "Vorheriges Jahr": "前の年",
+    "Nächstes Jahr": "次の年",
+    "Streak": "連続記録",
     "Aufstehen": "起床",
     "Durchschnittliche Aufstehzeit": "平均起床時間",
     "Termin bearbeiten": "予定を編集",
@@ -1217,6 +1245,65 @@
   // STATISTIK
 
   let statDays = 7;
+  let heatYear = new Date().getFullYear();
+
+  function renderHeatmap() {
+    const now = today();
+    const counts = {}; // erledigte Gewohnheiten pro Tag
+    habits.forEach(h => h.done.forEach(d => counts[d] = (counts[d] || 0) + 1));
+
+    const first = new Date(heatYear, 0, 1, 12);
+    const cells = [];
+    // Leere Felder, damit jede Zeile ein fester Wochentag ist (oben Montag)
+    for (let i = 0; i < (first.getDay() + 6) % 7; i++) cells.push(element('span', '', ''));
+    for (let date = first; date.getFullYear() === heatYear; date = addDays(date, 1)) {
+      const key = dayKey(date);
+      const count = counts[key] || 0;
+      const level = count ? Math.min(4, Math.ceil(count / habits.length * 4)) : 0;
+      const future = key > dayKey(now);
+      const cell = element('button', 'cell' + (future ? '' : ' l' + level) + (key === dayKey(now) ? ' now' : ''), '');
+      const text = new Intl.DateTimeFormat(tr('de-DE', 'ja-JP')).format(date) + ': ' + count + tr(' erledigt', '件達成');
+      cell.title = text;
+      cell.setAttribute('aria-label', text);
+      cell.addEventListener('click', () => $('heat-info').textContent = text);
+      cells.push(cell);
+    }
+    $('heat').replaceChildren(...cells);
+    $('heat-year').textContent = heatYear;
+
+    // Kennzahlen über alle Einträge: ein Tag zählt, wenn mindestens etwas erledigt wurde
+    const active = Object.keys(counts).filter(d => d <= dayKey(now)).sort();
+    let longest = 0, run = 0, previous = '';
+    active.forEach(d => {
+      run = previous && dayKey(addDays(fromDay(previous), 1)) === d ? run + 1 : 1;
+      longest = Math.max(longest, run);
+      previous = d;
+    });
+    const span = active.length ? Math.round((now - fromDay(active[0])) / 86400000) + 1 : 0;
+    const total = active.reduce((sum, d) => sum + counts[d], 0);
+    const stats = [
+      [tr('Tagesschnitt: ', '1日平均：'), (span ? total / span : 0).toFixed(1)],
+      [tr('Aktive Tage: ', '活動した日：'), (span ? Math.round(active.length / span * 100) : 0) + ' %'],
+      [tr('Längste Streak: ', '最長記録：'), days(longest)],
+      [tr('Aktuelle Streak: ', '現在の記録：'), days(streak(now, 1, d => !!counts[dayKey(d)]))]
+    ];
+    $('heat-stats').replaceChildren(...stats.map(([label, value]) => {
+      const item = element('span', '', label);
+      item.append(element('strong', '', value));
+      return item;
+    }));
+  }
+
+  const fromDay = key => new Date(key + 'T12:00');
+
+  function scrollHeatmap() {
+    const today = $('heat').querySelector('.now');
+    $('heat-scroll').scrollLeft = today ? today.offsetLeft - $('heat-scroll').clientWidth * 0.8 : 0;
+  }
+
+  $('year-back').addEventListener('click', () => { heatYear--; renderHeatmap(); scrollHeatmap(); });
+  $('year-next').addEventListener('click', () => { heatYear++; renderHeatmap(); scrollHeatmap(); });
+  document.querySelectorAll('[data-page="statistics"]').forEach(b => b.addEventListener('click', scrollHeatmap));
   const FULL_BAR_PER_DAY = 2 * 3600; // voller Balken = im Schnitt 2 Stunden pro Tag
   const barWidths = {};              // alte Breiten, damit die Balken sichtbar schrumpfen
   const longDuration = sec => sec < 3600 ? duration(sec)
@@ -1230,6 +1317,7 @@
     const sorted = [...totals].sort((a, b) => b[1] - a[1]);
     const total = sorted.reduce((sum, entry) => sum + entry[1], 0);
 
+    renderHeatmap();
     $('stat-total').textContent = longDuration(total);
 
     const woke = Object.entries(load('wake', {})).filter(([date]) => date >= from && date <= dayKey(today()))
