@@ -148,9 +148,9 @@
 
     .topbar {
       display: flex;
-      justify-content: space-between;
+      justify-content: flex-end;
       align-items: center;
-      margin-bottom: 42px;
+      margin-bottom: 12px;
     }
 
     .date {
@@ -289,6 +289,8 @@
 
     .wake { display: flex; flex-wrap: wrap; justify-content: space-between; align-items: center; gap: 10px; margin-bottom: 16px; }
     .wake .habit-form { margin: 0; }
+    .wake-between { margin-top: 20px; }
+    .wake-done { border: none; background: none; color: var(--muted); padding: 8px 0; }
     #week { display: grid; grid-template-columns: repeat(7, minmax(0, 1fr)); gap: 3px; margin-top: 10px; }
     .day { padding: 6px 2px; min-width: 0; min-height: 320px; border-radius: 10px; text-align: center; font-size: 11px; }
     .day.today { border: 2px solid var(--purple); }
@@ -311,6 +313,12 @@
     dialog::backdrop { background: rgba(0,0,0,0.4); }
     dialog form { display: grid; gap: 10px; }
     .small-button.danger { color: #c93636; }
+
+    .card-grid.compact { grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 8px; }
+    .compact .card { padding: 10px 6px; text-align: center; overflow-wrap: anywhere; }
+    .compact .card-label { font-size: 11px; margin-bottom: 6px; }
+    .compact .card-value { font-size: 19px; }
+    .compact .card-description { display: none; }
 
     /* TIMER */
 
@@ -396,7 +404,7 @@
       }
 
       .topbar {
-        margin-bottom: 30px;
+        margin-bottom: 8px;
       }
     }
 
@@ -441,7 +449,7 @@
       </button>
 
       <button class="nav-button" data-page="statistics">
-        <span class="nav-icon">▥</span>
+        <span class="nav-icon"><svg viewBox="0 0 24 24" width="1em" height="1em" fill="currentColor" aria-hidden="true" style="vertical-align:-0.12em"><rect x="3" y="12" width="4.5" height="9" rx="2"/><rect x="9.75" y="3" width="4.5" height="18" rx="2"/><rect x="16.5" y="8" width="4.5" height="13" rx="2"/></svg></span>
         Statistiken
       </button>
 
@@ -462,7 +470,6 @@
   <main class="main">
 
     <header class="topbar">
-      <div class="date" id="current-date"></div>
       <div class="profile">M</div>
     </header>
 
@@ -472,37 +479,6 @@
 
       <div class="page-heading">
         <h1>Gewohnheiten</h1>
-        <p>Baue Routinen auf und verfolge deinen Fortschritt.</p>
-      </div>
-
-      <div class="card-grid">
-
-        <div class="card">
-          <div class="card-label">Heutiger Fortschritt</div>
-          <div class="card-value" id="today-progress">0 / 2</div>
-          <div class="card-description">Gewohnheiten erledigt</div>
-        </div>
-
-        <div class="card">
-          <div class="card-label">Aktuelle Streak</div>
-          <div class="card-value" id="current-streak">0 Tage</div>
-          <div class="card-description">Tage, an denen alles Tägliche erledigt war</div>
-        </div>
-
-        <div class="card">
-          <div class="card-label">Wochenfortschritt</div>
-          <div class="card-value" id="week-progress">0 %</div>
-          <div class="card-description">Erreichte Wochenziele</div>
-        </div>
-
-      </div>
-
-      <div class="card wake">
-        <strong>Aufgestanden um</strong>
-        <div class="habit-form">
-          <input type="time" id="wake-time" aria-label="Aufgestanden um">
-          <button class="small-button" id="wake-now">Jetzt</button>
-        </div>
       </div>
 
       <div class="day-switch">
@@ -511,6 +487,39 @@
       </div>
 
       <div id="habit-list"></div>
+
+      <div class="card wake wake-between">
+        <strong>Aufgestanden um</strong>
+        <div class="habit-form">
+          <input type="time" id="wake-time" aria-label="Aufgestanden um">
+          <button class="small-button" id="wake-now">Jetzt</button>
+        </div>
+      </div>
+
+      <button type="button" class="wake-done" id="wake-done" hidden></button>
+
+      <h2 class="section-title">Dein Fortschritt</h2>
+      <div class="card-grid compact">
+
+        <div class="card">
+          <div class="card-label">Heute</div>
+          <div class="card-value" id="today-progress">0 / 2</div>
+          <div class="card-description">Gewohnheiten erledigt</div>
+        </div>
+
+        <div class="card">
+          <div class="card-label">Streak</div>
+          <div class="card-value" id="current-streak">0 Tage</div>
+          <div class="card-description">Tage, an denen alles Tägliche erledigt war</div>
+        </div>
+
+        <div class="card">
+          <div class="card-label">Diese Woche</div>
+          <div class="card-value" id="week-progress">0 %</div>
+          <div class="card-description">Erreichte Wochenziele</div>
+        </div>
+
+      </div>
 
       <h2 class="section-title">Neue Gewohnheit</h2>
       <form class="habit-form" id="habit-form">
@@ -535,7 +544,6 @@
 
       <div class="page-heading">
         <h1>Timer & Stoppuhr</h1>
-        <p>Behalte im Blick, wofür du deine Zeit verwendest.</p>
       </div>
 
       <div class="day-switch">
@@ -572,7 +580,6 @@
 
       <div class="page-heading">
         <h1>Kalender</h1>
-        <p>Plane deine Termine und visualisiere deine Aktivität.</p>
       </div>
 
       <div class="day-switch">
@@ -582,7 +589,7 @@
       </div>
       <div class="setting-description" id="week-label"></div>
       <div id="week"></div>
-      <div class="setting-description">Termin antippen für Details oder zum Löschen.</div>
+      <div class="setting-description">Termin antippen zum Bearbeiten oder Löschen.</div>
 
       <h2 class="section-title">Neuer Termin</h2>
       <form class="card event-form" id="event-form" novalidate>
@@ -605,7 +612,6 @@
 
       <div class="page-heading">
         <h1>Statistiken</h1>
-        <p>Analysiere, wie du deine Zeit verwendest.</p>
       </div>
 
       <div class="day-switch">
@@ -636,6 +642,13 @@
 
       </div>
 
+      <h2 class="section-title">Aufstehen</h2>
+      <div class="card">
+        <div class="card-label">Durchschnittliche Aufstehzeit</div>
+        <div class="card-value" id="wake-average">–</div>
+        <div class="card-description" id="wake-info"></div>
+      </div>
+
       <h2 class="section-title">Zeit pro Rubrik</h2>
       <div class="card" id="chart"></div>
       <div class="setting-description">Ein voller Balken entspricht im Schnitt 2 Stunden pro Tag.</div>
@@ -648,7 +661,6 @@
 
       <div class="page-heading">
         <h1>Einstellungen</h1>
-        <p>Gestalte deine App nach deinen Vorstellungen.</p>
       </div>
 
       <h2 class="section-title">Darstellung</h2>
@@ -722,6 +734,22 @@
     </form>
   </dialog>
 
+  <dialog id="event-dialog">
+    <form id="event-edit" class="event-form">
+      <strong>Termin bearbeiten</strong>
+      <input id="edit-title" maxlength="60" required aria-label="Titel">
+      <label><span>Datum (erster Termin)</span><input type="date" id="edit-date" required></label>
+      <label><span>Von</span><input type="time" id="edit-start" required></label>
+      <label><span>Bis</span><input type="time" id="edit-end" required></label>
+      <label id="edit-until-row"><span>Bis zum (optional)</span><input type="date" id="edit-until"></label>
+      <label><span>Mit Pendeln (80 min pro Tag)</span><input type="checkbox" id="edit-commute"></label>
+      <button class="small-button selected" type="submit">Speichern</button>
+      <button class="small-button danger" type="button" id="edit-skip">Nur diesen Tag löschen</button>
+      <button class="small-button danger" type="button" id="edit-remove">Löschen</button>
+      <button class="small-button" type="button" id="edit-close">Abbrechen</button>
+    </form>
+  </dialog>
+
   <!-- MOBILE NAVIGATION -->
 
   <nav class="mobile-nav">
@@ -742,7 +770,7 @@
     </button>
 
     <button class="nav-button" data-page="statistics">
-      <span class="nav-icon">▥</span>
+      <span class="nav-icon"><svg viewBox="0 0 24 24" width="1em" height="1em" fill="currentColor" aria-hidden="true" style="vertical-align:-0.12em"><rect x="3" y="12" width="4.5" height="9" rx="2"/><rect x="9.75" y="3" width="4.5" height="18" rx="2"/><rect x="16.5" y="8" width="4.5" height="13" rx="2"/></svg></span>
       Statistik
     </button>
 
@@ -761,7 +789,14 @@
 
   const lang = localStorage.getItem('language') || 'de';
   const tr = (de, ja) => lang === 'ja' ? ja : de;
-  const JA = {"Gewohnheit bearbeiten": "習慣を編集",
+  const JA = {"Streak": "連続記録",
+    "Aufstehen": "起床",
+    "Durchschnittliche Aufstehzeit": "平均起床時間",
+    "Termin bearbeiten": "予定を編集",
+    "Nur diesen Tag löschen": "この日だけ削除",
+    "Termin antippen zum Bearbeiten oder Löschen.": "予定をタップすると編集・削除できます。",
+    "Dein Fortschritt": "あなたの進捗",
+    "Gewohnheit bearbeiten": "習慣を編集",
     "Speichern": "保存",
     "Löschen": "削除",
     "Abbrechen": "キャンセル",
@@ -881,17 +916,6 @@
     navigator.serviceWorker.register('sw.js')
       .catch(error => console.error('Service Worker:', error));
   }
-
-  // DATUM
-
-  const dateElement = document.getElementById('current-date');
-
-  dateElement.textContent = new Intl.DateTimeFormat(tr('de-DE', 'ja-JP'), {
-    weekday: 'long',
-    day: 'numeric',
-    month: 'long',
-    year: 'numeric'
-  }).format(new Date());
 
   // NAVIGATION
 
@@ -1207,6 +1231,12 @@
     const total = sorted.reduce((sum, entry) => sum + entry[1], 0);
 
     $('stat-total').textContent = longDuration(total);
+
+    const woke = Object.entries(load('wake', {})).filter(([date]) => date >= from && date <= dayKey(today()))
+      .map(([, time]) => Number(time.slice(0, 2)) * 60 + Number(time.slice(3, 5)));
+    const mean = Math.round(woke.reduce((a, b) => a + b, 0) / woke.length);
+    $('wake-average').textContent = woke.length ? pad(Math.floor(mean / 60)) + ':' + pad(mean % 60) : '–';
+    $('wake-info').textContent = tr('Eingetragene Tage: ' + woke.length, '記録した日数：' + woke.length);
     $('stat-count').textContent = sorted.length;
     $('stat-average').textContent = longDuration(total / statDays);
 
@@ -1227,6 +1257,9 @@
     }));
     if (!sorted.length) $('chart').textContent = tr('In diesem Zeitraum wurde noch keine Zeit erfasst.', 'この期間の記録はまだありません。');
   }
+
+  document.querySelector('.mobile-nav [data-page="statistics"]').addEventListener('click', renderStats);
+  document.querySelector('.sidebar [data-page="statistics"]').addEventListener('click', renderStats);
 
   document.querySelectorAll('[data-days]').forEach(button => {
     button.addEventListener('click', () => {
@@ -1301,9 +1334,9 @@
   let weekShift = 0;
 
   const fromKey = key => new Date(key + 'T12:00');
-  const occurs = (event, key) => event.weekly
+  const occurs = (event, key) => !(event.skip || []).includes(key) && (event.weekly
     ? key >= event.date && (!event.until || key <= event.until) && fromKey(key).getDay() === fromKey(event.date).getDay()
-    : key === event.date;
+    : key === event.date);
   const format = (date, options) => new Intl.DateTimeFormat(tr('de-DE', 'ja-JP'), options).format(date);
 
   // Die Aufstehzeit gilt für den Tag, der oben ausgewählt ist (heute oder gestern)
@@ -1319,6 +1352,11 @@
   function renderCalendar() {
     $('wake-time').value = wakeTimes[wakeKey()] || '';
     $('wake-now').hidden = offset !== 0;
+    // Eingetragen: Karte ausblenden, nur eine kleine Zeile zum Korrigieren bleibt
+    const woke = wakeTimes[wakeKey()];
+    $('wake-time').closest('.wake').hidden = !!woke;
+    $('wake-done').hidden = !woke;
+    $('wake-done').textContent = '☀ ' + tr('Aufgestanden ' + woke + ' · ändern', '起床 ' + woke + '・変更');
 
     const first = addDays(monday(today()), weekShift * 7);
     const short = { day: 'numeric', month: 'short', year: 'numeric' };
@@ -1339,16 +1377,7 @@
       list.forEach(event => {
         const row = element('button', 'event', '');
         row.append(element('div', '', event.title), element('div', '', event.start), element('div', '', event.end));
-        // Antippen zeigt den vollen Titel und bietet Löschen an
-        row.addEventListener('click', () => {
-          const details = event.title + ', ' + event.start + '–' + event.end + '\n';
-          if (!confirm(details + (event.weekly
-              ? tr('Alle Wiederholungen von "' + event.title + '" löschen?', '「' + event.title + '」の繰り返しをすべて削除しますか？')
-              : tr('"' + event.title + '" löschen?', '「' + event.title + '」を削除しますか？')))) return;
-          events = events.filter(e => e !== event);
-          localStorage.setItem('events', JSON.stringify(events));
-          renderCalendar();
-        });
+        row.addEventListener('click', () => openEvent(event, key));
         box.append(row);
       });
       if (list.some(e => e.commute)) {
@@ -1358,7 +1387,52 @@
     }));
   }
 
-  $('wake-time').addEventListener('change', () => setWake($('wake-time').value));
+  $('wake-time').addEventListener('blur', () => setWake($('wake-time').value));
+  $('wake-done').addEventListener('click', () => {
+    $('wake-time').closest('.wake').hidden = false;
+    $('wake-done').hidden = true;
+  });
+  let openedEvent, openedKey;
+
+  function openEvent(event, key) {
+    openedEvent = event;
+    openedKey = key;
+    ['title', 'date', 'start', 'end', 'until'].forEach(field => $('edit-' + field).value = event[field] || '');
+    $('edit-commute').checked = event.commute;
+    $('edit-until-row').hidden = $('edit-skip').hidden = !event.weekly;
+    $('edit-remove').textContent = event.weekly ? tr('Ganze Serie löschen', '繰り返しをすべて削除') : tr('Löschen', '削除');
+    $('event-dialog').showModal();
+  }
+
+  function saveEvents() {
+    localStorage.setItem('events', JSON.stringify(events));
+    $('event-dialog').close();
+    renderCalendar();
+  }
+
+  $('event-edit').addEventListener('submit', submit => {
+    submit.preventDefault();
+    const changed = {};
+    ['title', 'date', 'start', 'end', 'until'].forEach(field => changed[field] = $('edit-' + field).value.trim());
+    if (!changed.title || !changed.date) return;
+    if (changed.end <= changed.start || (openedEvent.weekly && changed.until && changed.until < changed.date)) {
+      alert(tr('Das Ende muss nach dem Anfang liegen.', '終了は開始より後にしてください。'));
+      return;
+    }
+    Object.assign(openedEvent, changed, { commute: $('edit-commute').checked });
+    saveEvents();
+  });
+  $('edit-skip').addEventListener('click', () => {
+    openedEvent.skip = [...(openedEvent.skip || []), openedKey];
+    saveEvents();
+  });
+  $('edit-remove').addEventListener('click', () => {
+    if (!confirm(tr('"' + openedEvent.title + '" wirklich löschen?', '「' + openedEvent.title + '」を削除しますか？'))) return;
+    events = events.filter(e => e !== openedEvent);
+    saveEvents();
+  });
+  $('edit-close').addEventListener('click', () => $('event-dialog').close());
+
   $('wake-now').addEventListener('click', () => setWake(pad(new Date().getHours()) + ':' + pad(new Date().getMinutes())));
   document.querySelectorAll('[data-offset]').forEach(b => b.addEventListener('click', renderCalendar));
 
