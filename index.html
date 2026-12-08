@@ -276,7 +276,9 @@
       width: 42px; height: 42px; flex: none; border-radius: 50%;
       border: 2px solid var(--purple); background: transparent; color: transparent; font-size: 20px;
     }
-    .check.done { background: var(--gradient); border-color: transparent; color: #fff; }
+    .check.done { background: linear-gradient(135deg, #8051dc 10%, #c76aa8 55%, #f89a4c 90%) border-box; border-color: transparent; color: #fff; }
+    .check.weekly { border-color: #5f8a4b; }
+    .check.weekly.done { background: linear-gradient(135deg, #4f8f4a 10%, #7d7a3c 55%, #8b5a2b 90%) border-box; border-color: transparent; }
     .habit-info { flex: 1; min-width: 0; overflow-wrap: anywhere; }
     .delete { border: none; background: none; color: var(--muted); font-size: 22px; padding: 6px 10px; }
 
@@ -304,6 +306,11 @@
     .event-form label { display: flex; justify-content: space-between; align-items: center; gap: 12px; }
     .event-form input[type="checkbox"] { width: 22px; height: 22px; accent-color: var(--purple); }
     @media (min-width: 1100px) { #week { grid-template-columns: repeat(7, minmax(0, 1fr)); } .day { padding: 10px; } }
+
+    dialog { width: min(320px, 90vw); padding: 20px; border: 1px solid var(--border); border-radius: var(--radius); background: var(--surface); color: var(--text); }
+    dialog::backdrop { background: rgba(0,0,0,0.4); }
+    dialog form { display: grid; gap: 10px; }
+    .small-button.danger { color: #c93636; }
 
     /* TIMER */
 
@@ -503,11 +510,7 @@
         <button class="small-button" data-offset="1">Gestern nachtragen</button>
       </div>
 
-      <h2 class="section-title">Täglich</h2>
-      <div id="daily-list"></div>
-
-      <h2 class="section-title">Wöchentlich</h2>
-      <div id="weekly-list"></div>
+      <div id="habit-list"></div>
 
       <h2 class="section-title">Neue Gewohnheit</h2>
       <form class="habit-form" id="habit-form">
@@ -709,6 +712,16 @@
 
   </main>
 
+  <dialog id="edit-dialog">
+    <form id="edit-form">
+      <strong>Gewohnheit bearbeiten</strong>
+      <input id="edit-name" maxlength="60" required aria-label="Name">
+      <button class="small-button selected" type="submit">Speichern</button>
+      <button class="small-button danger" type="button" id="edit-delete">Löschen</button>
+      <button class="small-button" type="button" id="edit-cancel">Abbrechen</button>
+    </form>
+  </dialog>
+
   <!-- MOBILE NAVIGATION -->
 
   <nav class="mobile-nav">
@@ -748,7 +761,11 @@
 
   const lang = localStorage.getItem('language') || 'de';
   const tr = (de, ja) => lang === 'ja' ? ja : de;
-  const JA = {"Ein voller Balken entspricht im Schnitt 2 Stunden pro Tag.": "バーが満タンになるのは、1日平均2時間です。",
+  const JA = {"Gewohnheit bearbeiten": "習慣を編集",
+    "Speichern": "保存",
+    "Löschen": "削除",
+    "Abbrechen": "キャンセル",
+    "Ein voller Balken entspricht im Schnitt 2 Stunden pro Tag.": "バーが満タンになるのは、1日平均2時間です。",
     "Termin antippen für Details oder zum Löschen.": "予定をタップすると詳細と削除ができます。",
     "Aufgestanden um": "起床時間",
     "Jetzt": "今",
@@ -982,16 +999,36 @@
     return el;
   }
 
+  let editing; // Gewohnheit, die gerade bearbeitet wird
+  const dialog = document.getElementById('edit-dialog');
+
+  document.getElementById('edit-form').addEventListener('submit', event => {
+    event.preventDefault();
+    const name = document.getElementById('edit-name').value.trim();
+    if (!name) return;
+    editing.name = name;
+    save();
+    render();
+    dialog.close();
+  });
+  document.getElementById('edit-cancel').addEventListener('click', () => dialog.close());
+  document.getElementById('edit-delete').addEventListener('click', () => {
+    if (!confirm(tr('"' + editing.name + '" mit allen Einträgen löschen?', '「' + editing.name + '」と記録をすべて削除しますか？'))) return;
+    habits = habits.filter(h => h !== editing);
+    save();
+    render();
+    dialog.close();
+  });
+
   function render() {
     const now = today();
     const selected = addDays(now, -offset);
-    const lists = { daily: document.getElementById('daily-list'), weekly: document.getElementById('weekly-list') };
-    lists.daily.replaceChildren();
-    lists.weekly.replaceChildren();
+    const list = document.getElementById('habit-list');
+    list.replaceChildren();
 
     habits.forEach(habit => {
       const row = element('div', 'card habit', '');
-      const check = element('button', 'check' + (isDone(habit, selected) ? ' done' : ''), '✓');
+      const check = element('button', 'check' + (habit.goal ? ' weekly' : '') + (isDone(habit, selected) ? ' done' : ''), '✓');
       check.setAttribute('aria-label', habit.name + tr(' abhaken', 'を完了'));
       check.setAttribute('aria-pressed', isDone(habit, selected));
       check.addEventListener('click', () => {
@@ -1003,7 +1040,7 @@
 
       let text;
       if (habit.goal === 0) {
-        text = tr('Streak: ', '連続：') + days(streak(now, 1, d => isDone(habit, d)));
+        text = tr('Täglich · Streak: ', '毎日・連続：') + days(streak(now, 1, d => isDone(habit, d)));
       } else {
         const weeks = streak(monday(now), 7, start => weekCount(habit, start) >= habit.goal);
         text = tr('Diese Woche ', '今週 ') + weekCount(habit, monday(now)) + '/' + habit.goal + tr(' · Streak: ', '・連続：') + weeksText(weeks);
@@ -1012,26 +1049,15 @@
       info.append(element('strong', '', habit.name), element('div', 'setting-description', text));
 
       const edit = element('button', 'delete', '✎');
-      edit.setAttribute('aria-label', habit.name + tr(' umbenennen', 'の名前を変更'));
+      edit.setAttribute('aria-label', habit.name + tr(' bearbeiten', 'を編集'));
       edit.addEventListener('click', () => {
-        const name = (prompt(tr('Neuer Name:', '新しい名前：'), habit.name) || '').trim().slice(0, 60);
-        if (!name) return; // abgebrochen oder leer
-        habit.name = name;
-        save();
-        render();
+        editing = habit;
+        document.getElementById('edit-name').value = habit.name;
+        document.getElementById('edit-dialog').showModal();
       });
 
-      const remove = element('button', 'delete', '×');
-      remove.setAttribute('aria-label', habit.name + tr(' löschen', 'を削除'));
-      remove.addEventListener('click', () => {
-        if (!confirm(tr('"' + habit.name + '" mit allen Einträgen löschen?', '「' + habit.name + '」と記録をすべて削除しますか？'))) return;
-        habits = habits.filter(h => h !== habit);
-        save();
-        render();
-      });
-
-      row.append(check, info, edit, remove);
-      lists[habit.goal === 0 ? 'daily' : 'weekly'].append(row);
+      row.append(check, info, edit);
+      list.append(row);
     });
 
     const daily = habits.filter(h => h.goal === 0);
