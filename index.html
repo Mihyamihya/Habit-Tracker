@@ -1,102 +1,699 @@
+
 <!DOCTYPE html>
 <html lang="de">
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
-  <title>Mein Habit-Tracker</title>
+  <meta name="theme-color" content="#ffffff">
+
+  <title>Habit Tracker</title>
   <link rel="manifest" href="manifest.json">
   <link rel="apple-touch-icon" href="icon.png">
+
   <style>
-    /* Farben: Design "Weiß" */
-    :root { --hintergrund: #ffffff; --text: #222222; --linie: #e5e5e5; }
-    /* Farben: Design "Notizheft" */
-    :root[data-design="notizheft"] { --hintergrund: #fbf3dc; --text: #43372a; --linie: #d9c9a3; }
+    :root {
+      --background: #ffffff;
+      --surface: #ffffff;
+      --surface-soft: #f8f8fb;
+      --text: #22212a;
+      --muted: #898895;
+      --border: #ecebf0;
+      --purple: #8051dc;
+      --orange: #f28a48;
+      --gradient: linear-gradient(110deg, #8051dc, #f28a48);
+      --radius: 16px;
+      --sidebar-width: 230px;
+    }
 
-    body { font-family: sans-serif; background: var(--hintergrund); color: var(--text);
-           max-width: 500px; margin: 0 auto; padding: 16px 16px 90px; }
-    h1 { background: linear-gradient(90deg, #7b3fe4, #ff8a2a);
-         -webkit-background-clip: text; background-clip: text; color: transparent; }
-    label { display: block; padding: 14px 4px; border-bottom: 1px solid var(--linie); }
-    input[type="checkbox"] { accent-color: #7b3fe4; }
+    * {
+      box-sizing: border-box;
+    }
 
-    /* Nur die aktive Seite ist sichtbar */
-    section { display: none; }
-    section.aktiv { display: block; }
+    body {
+      margin: 0;
+      background: var(--background);
+      color: var(--text);
+      font-family: Inter, -apple-system, BlinkMacSystemFont,
+                   "Segoe UI", sans-serif;
+      font-size: 14px;
+    }
 
-    nav { position: fixed; bottom: 0; left: 0; right: 0; display: flex;
-          background: var(--hintergrund); border-top: 1px solid var(--linie); }
-    nav button { flex: 1; padding: 14px 2px 20px; border: 0; background: none;
-                 color: var(--text); font-size: 12px; }
-    nav button.aktiv { color: #fff; background: linear-gradient(90deg, #7b3fe4, #ff8a2a); }
-    select { padding: 8px; font-size: 16px; }
+    button {
+      font: inherit;
+      cursor: pointer;
+    }
+
+    .app {
+      min-height: 100vh;
+    }
+
+    /* SIDEBAR */
+
+    .sidebar {
+      position: fixed;
+      inset: 0 auto 0 0;
+      width: var(--sidebar-width);
+      padding: 28px 18px;
+      border-right: 1px solid var(--border);
+      background: var(--surface);
+      display: flex;
+      flex-direction: column;
+      z-index: 10;
+    }
+
+    .logo {
+      font-size: 21px;
+      font-weight: 750;
+      letter-spacing: -0.8px;
+      margin: 5px 10px 45px;
+    }
+
+    .logo span {
+      background: var(--gradient);
+      color: transparent;
+      background-clip: text;
+    }
+
+    .nav-label {
+      color: var(--muted);
+      font-size: 10px;
+      font-weight: 700;
+      letter-spacing: 1.2px;
+      padding: 0 12px;
+      margin-bottom: 12px;
+    }
+
+    .navigation {
+      display: flex;
+      flex-direction: column;
+      gap: 6px;
+    }
+
+    .nav-button {
+      display: flex;
+      align-items: center;
+      gap: 13px;
+      width: 100%;
+      padding: 13px 14px;
+      border: none;
+      border-radius: 11px;
+      background: transparent;
+      color: var(--muted);
+      text-align: left;
+      transition: 0.2s;
+    }
+
+    .nav-button:hover {
+      background: var(--surface-soft);
+      color: var(--text);
+    }
+
+    .nav-button.active {
+      background: #f3edfc;
+      color: var(--purple);
+      font-weight: 650;
+    }
+
+    .nav-icon {
+      width: 22px;
+      text-align: center;
+      font-size: 18px;
+    }
+
+    .sidebar-footer {
+      margin-top: auto;
+      padding: 15px 10px;
+      color: var(--muted);
+      font-size: 12px;
+      border-top: 1px solid var(--border);
+    }
+
+    /* MAIN CONTENT */
+
+    .main {
+      margin-left: var(--sidebar-width);
+      padding: 35px 48px;
+      max-width: 1500px;
+    }
+
+    .topbar {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      margin-bottom: 42px;
+    }
+
+    .date {
+      color: var(--muted);
+      font-size: 13px;
+    }
+
+    .profile {
+      width: 38px;
+      height: 38px;
+      border-radius: 50%;
+      background: #f3edfc;
+      color: var(--purple);
+      display: grid;
+      place-items: center;
+      font-weight: 700;
+    }
+
+    .page {
+      display: none;
+      animation: fadeIn 0.2s ease;
+    }
+
+    .page.active {
+      display: block;
+    }
+
+    @keyframes fadeIn {
+      from { opacity: 0; transform: translateY(5px); }
+      to { opacity: 1; transform: translateY(0); }
+    }
+
+    .page-heading {
+      margin-bottom: 30px;
+    }
+
+    .page-heading h1 {
+      font-size: 29px;
+      letter-spacing: -1px;
+      margin: 0 0 9px;
+      font-weight: 720;
+    }
+
+    .page-heading p {
+      margin: 0;
+      color: var(--muted);
+      line-height: 1.6;
+    }
+
+    /* CARDS */
+
+    .card-grid {
+      display: grid;
+      grid-template-columns: repeat(3, minmax(0, 1fr));
+      gap: 18px;
+      margin-bottom: 30px;
+    }
+
+    .card {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: var(--radius);
+      padding: 22px;
+    }
+
+    .card-label {
+      color: var(--muted);
+      font-size: 13px;
+      margin-bottom: 15px;
+    }
+
+    .card-value {
+      font-size: 27px;
+      font-weight: 720;
+      letter-spacing: -0.8px;
+    }
+
+    .card-description {
+      margin-top: 8px;
+      color: var(--muted);
+      font-size: 12px;
+    }
+
+    .section-title {
+      font-size: 17px;
+      font-weight: 680;
+      margin: 30px 0 16px;
+    }
+
+    .placeholder {
+      border: 1px dashed #dedbe7;
+      background: var(--surface-soft);
+      border-radius: var(--radius);
+      padding: 35px 22px;
+      text-align: center;
+      color: var(--muted);
+      line-height: 1.7;
+    }
+
+    .placeholder strong {
+      display: block;
+      color: var(--text);
+      font-size: 15px;
+      margin-bottom: 6px;
+    }
+
+    .placeholder-icon {
+      font-size: 26px;
+      margin-bottom: 12px;
+    }
+
+    /* SETTINGS */
+
+    .setting-row {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      padding: 18px 0;
+      border-bottom: 1px solid var(--border);
+    }
+
+    .setting-description {
+      color: var(--muted);
+      font-size: 12px;
+      margin-top: 5px;
+    }
+
+    /* MOBILE NAVIGATION */
+
+    .mobile-nav {
+      display: none;
+    }
+
+    @media (max-width: 850px) {
+      .sidebar {
+        display: none;
+      }
+
+      .main {
+        margin-left: 0;
+        padding: 24px 20px 100px;
+      }
+
+      .mobile-nav {
+        position: fixed;
+        bottom: 0;
+        left: 0;
+        right: 0;
+        display: flex;
+        justify-content: space-around;
+        background: rgba(255,255,255,0.96);
+        border-top: 1px solid var(--border);
+        padding: 9px 3px calc(9px + env(safe-area-inset-bottom));
+        z-index: 20;
+      }
+
+      .mobile-nav .nav-button {
+        flex-direction: column;
+        gap: 4px;
+        padding: 7px 3px;
+        border-radius: 9px;
+        font-size: 10px;
+        text-align: center;
+      }
+
+      .mobile-nav .nav-icon {
+        font-size: 19px;
+      }
+
+      .card-grid {
+        grid-template-columns: 1fr;
+        gap: 12px;
+      }
+
+      .page-heading h1 {
+        font-size: 25px;
+      }
+
+      .topbar {
+        margin-bottom: 30px;
+      }
+    }
+
+    @media (min-width: 851px) and (max-width: 1100px) {
+      .main {
+        padding: 30px 28px;
+      }
+
+      .card-grid {
+        grid-template-columns: repeat(2, minmax(0, 1fr));
+      }
+    }
   </style>
 </head>
+
 <body>
 
-  <section id="gewohnheiten" class="aktiv">
-    <h1>Gewohnheiten</h1>
-    <h2>Täglich</h2>
-    <label><input type="checkbox"> Anki</label>
-    <label><input type="checkbox"> 30 Min. lesen</label>
-    <h2>Wöchentlich</h2>
-    <label><input type="checkbox"> Gym</label>
-  </section>
+<div class="app">
 
-  <section id="timer"><h1>Timer</h1><p>Kommt in Schritt 3.</p></section>
-  <section id="kalender"><h1>Kalender</h1><p>Kommt in Schritt 5.</p></section>
-  <section id="statistik"><h1>Statistik</h1><p>Kommt in Schritt 4.</p></section>
+  <!-- DESKTOP SIDEBAR -->
 
-  <section id="einstellungen">
-    <h1>Einstellungen</h1>
-    <p>Design:
-      <select id="design">
-        <option value="weiss">Schlicht weiß</option>
-        <option value="notizheft">Notizheft</option>
-      </select>
-    </p>
-  </section>
+  <aside class="sidebar">
 
-  <nav>
-    <button class="aktiv" data-seite="gewohnheiten">Habits</button>
-    <button data-seite="timer">Timer</button>
-    <button data-seite="kalender">Kalender</button>
-    <button data-seite="statistik">Statistik</button>
-    <button data-seite="einstellungen">Mehr</button>
+    <div class="logo">Habit<span>.</span></div>
+
+    <div class="nav-label">MENU</div>
+
+    <nav class="navigation">
+      <button class="nav-button active" data-page="habits">
+        <span class="nav-icon">◈</span>
+        Gewohnheiten
+      </button>
+
+      <button class="nav-button" data-page="timer">
+        <span class="nav-icon">◷</span>
+        Timer
+      </button>
+
+      <button class="nav-button" data-page="calendar">
+        <span class="nav-icon">▦</span>
+        Kalender
+      </button>
+
+      <button class="nav-button" data-page="statistics">
+        <span class="nav-icon">▥</span>
+        Statistiken
+      </button>
+
+      <button class="nav-button" data-page="settings">
+        <span class="nav-icon">⚙</span>
+        Einstellungen
+      </button>
+    </nav>
+
+    <div class="sidebar-footer">
+      Habit Tracker · Version 1.0
+    </div>
+
+  </aside>
+
+  <!-- MAIN -->
+
+  <main class="main">
+
+    <header class="topbar">
+      <div class="date" id="current-date"></div>
+      <div class="profile">M</div>
+    </header>
+
+    <!-- PAGE 1: HABITS -->
+
+    <section class="page active" id="habits">
+
+      <div class="page-heading">
+        <h1>Gewohnheiten</h1>
+        <p>Baue Routinen auf und verfolge deinen Fortschritt.</p>
+      </div>
+
+      <div class="card-grid">
+
+        <div class="card">
+          <div class="card-label">Heutiger Fortschritt</div>
+          <div class="card-value">0 / 2</div>
+          <div class="card-description">Gewohnheiten erledigt</div>
+        </div>
+
+        <div class="card">
+          <div class="card-label">Aktuelle Streak</div>
+          <div class="card-value">0 Tage</div>
+          <div class="card-description">Aufeinanderfolgende Tage</div>
+        </div>
+
+        <div class="card">
+          <div class="card-label">Wochenfortschritt</div>
+          <div class="card-value">0 %</div>
+          <div class="card-description">Erreichte Wochenziele</div>
+        </div>
+
+      </div>
+
+      <h2 class="section-title">Deine Gewohnheiten</h2>
+
+      <div class="placeholder">
+        <div class="placeholder-icon">◈</div>
+        <strong>Deine Gewohnheiten erscheinen hier</strong>
+        In diesem Bereich entwickeln wir dein Habit-Tracking
+        mit täglichen und flexiblen Wochenzielen.
+      </div>
+
+    </section>
+
+    <!-- PAGE 2: TIMER -->
+
+    <section class="page" id="timer">
+
+      <div class="page-heading">
+        <h1>Timer & Stoppuhr</h1>
+        <p>Behalte im Blick, wofür du deine Zeit verwendest.</p>
+      </div>
+
+      <div class="card-grid">
+
+        <div class="card">
+          <div class="card-label">Countdown</div>
+          <div class="card-value">00:00</div>
+          <div class="card-description">Eine feste Zeitdauer einstellen</div>
+        </div>
+
+        <div class="card">
+          <div class="card-label">Stoppuhr</div>
+          <div class="card-value">00:00</div>
+          <div class="card-description">Vergangene Zeit messen</div>
+        </div>
+
+        <div class="card">
+          <div class="card-label">Heute erfasst</div>
+          <div class="card-value">0 min</div>
+          <div class="card-description">Gesamte aufgezeichnete Zeit</div>
+        </div>
+
+      </div>
+
+      <div class="placeholder">
+        <div class="placeholder-icon">◷</div>
+        <strong>Dein Zeitmanagement</strong>
+        Hier entstehen Timer, Stoppuhr und eigene Zeitkategorien.
+      </div>
+
+    </section>
+
+    <!-- PAGE 3: CALENDAR -->
+
+    <section class="page" id="calendar">
+
+      <div class="page-heading">
+        <h1>Kalender</h1>
+        <p>Plane deine Termine und visualisiere deine Aktivität.</p>
+      </div>
+
+      <div class="card-grid">
+
+        <div class="card">
+          <div class="card-label">Termine heute</div>
+          <div class="card-value">0</div>
+        </div>
+
+        <div class="card">
+          <div class="card-label">Pendelzeit heute</div>
+          <div class="card-value">0 min</div>
+        </div>
+
+        <div class="card">
+          <div class="card-label">Pendelzeit pro Tag</div>
+          <div class="card-value">80 min</div>
+        </div>
+
+      </div>
+
+      <div class="placeholder">
+        <div class="placeholder-icon">▦</div>
+        <strong>Kalender & Heatmap</strong>
+        Hier entwickeln wir deine Terminplanung,
+        automatische Pendelzeit und Aktivitätsübersicht.
+      </div>
+
+    </section>
+
+    <!-- PAGE 4: STATISTICS -->
+
+    <section class="page" id="statistics">
+
+      <div class="page-heading">
+        <h1>Statistiken</h1>
+        <p>Analysiere, wie du deine Zeit verwendest.</p>
+      </div>
+
+      <div class="card-grid">
+
+        <div class="card">
+          <div class="card-label">Gesamte Zeit</div>
+          <div class="card-value">0 h</div>
+        </div>
+
+        <div class="card">
+          <div class="card-label">Aktive Kategorien</div>
+          <div class="card-value">0</div>
+        </div>
+
+        <div class="card">
+          <div class="card-label">Tagesdurchschnitt</div>
+          <div class="card-value">0 min</div>
+        </div>
+
+      </div>
+
+      <div class="placeholder">
+        <div class="placeholder-icon">▥</div>
+        <strong>Deine Zeitstatistiken</strong>
+        Hier entstehen Balkendiagramme,
+        Zeitvergleiche und ausführliche Analysen.
+      </div>
+
+    </section>
+
+    <!-- PAGE 5: SETTINGS -->
+
+    <section class="page" id="settings">
+
+      <div class="page-heading">
+        <h1>Einstellungen</h1>
+        <p>Gestalte deine App nach deinen Vorstellungen.</p>
+      </div>
+
+      <h2 class="section-title">Darstellung</h2>
+
+      <div class="card">
+
+        <div class="setting-row">
+          <div>
+            <strong>Design</strong>
+            <div class="setting-description">
+              Erscheinungsbild der Anwendung
+            </div>
+          </div>
+
+          <span>Clean</span>
+        </div>
+
+        <div class="setting-row">
+          <div>
+            <strong>Sprache</strong>
+            <div class="setting-description">
+              Anwendungssprache
+            </div>
+          </div>
+
+          <span>Deutsch</span>
+        </div>
+
+        <div class="setting-row">
+          <div>
+            <strong>Schriftgröße</strong>
+            <div class="setting-description">
+              Lesbarkeit anpassen
+            </div>
+          </div>
+
+          <span>Standard</span>
+        </div>
+
+      </div>
+
+      <h2 class="section-title">Konto</h2>
+
+      <div class="placeholder">
+        <strong>Kontoverwaltung</strong>
+        Benutzerkonto und Synchronisierung
+        werden zu einem späteren Zeitpunkt ergänzt.
+      </div>
+
+    </section>
+
+  </main>
+
+  <!-- MOBILE NAVIGATION -->
+
+  <nav class="mobile-nav">
+
+    <button class="nav-button active" data-page="habits">
+      <span class="nav-icon">◈</span>
+      Habits
+    </button>
+
+    <button class="nav-button" data-page="timer">
+      <span class="nav-icon">◷</span>
+      Timer
+    </button>
+
+    <button class="nav-button" data-page="calendar">
+      <span class="nav-icon">▦</span>
+      Kalender
+    </button>
+
+    <button class="nav-button" data-page="statistics">
+      <span class="nav-icon">▥</span>
+      Statistik
+    </button>
+
+    <button class="nav-button" data-page="settings">
+      <span class="nav-icon">⚙</span>
+      Mehr
+    </button>
+
   </nav>
 
+</div>
+
 <script>
-  if ('serviceWorker' in navigator) navigator.serviceWorker.register('sw.js');
 
-  // Seiten wechseln
-  const knoepfe = document.querySelectorAll('nav button');
-  knoepfe.forEach(function (knopf) {
-    knopf.addEventListener('click', function () {
-      document.querySelectorAll('section, nav button').forEach(function (el) {
-        el.classList.remove('aktiv');
-      });
-      knopf.classList.add('aktiv');
-      document.getElementById(knopf.dataset.seite).classList.add('aktiv');
+  // SERVICE WORKER
+
+  if ('serviceWorker' in navigator) {
+    navigator.serviceWorker.register('sw.js')
+      .catch(error => console.error('Service Worker:', error));
+  }
+
+  // DATUM
+
+  const dateElement = document.getElementById('current-date');
+
+  dateElement.textContent = new Intl.DateTimeFormat('de-DE', {
+    weekday: 'long',
+    day: 'numeric',
+    month: 'long',
+    year: 'numeric'
+  }).format(new Date());
+
+  // NAVIGATION
+
+  const navigationButtons = document.querySelectorAll('[data-page]');
+  const pages = document.querySelectorAll('.page');
+
+  function showPage(pageId) {
+
+    pages.forEach(page => {
+      page.classList.toggle('active', page.id === pageId);
+    });
+
+    navigationButtons.forEach(button => {
+      button.classList.toggle(
+        'active',
+        button.dataset.page === pageId
+      );
+    });
+
+    localStorage.setItem('lastPage', pageId);
+  }
+
+  navigationButtons.forEach(button => {
+    button.addEventListener('click', () => {
+      showPage(button.dataset.page);
     });
   });
 
-  // Design wählen und merken
-  const auswahl = document.getElementById('design');
-  auswahl.value = localStorage.getItem('design') || 'weiss';
-  document.documentElement.dataset.design = auswahl.value;
-  auswahl.addEventListener('change', function () {
-    document.documentElement.dataset.design = auswahl.value;
-    localStorage.setItem('design', auswahl.value);
-  });
+  // LETZTE SEITE WIEDERHERSTELLEN
 
-  // Häkchen speichern (pro Tag)
-  const heute = new Date().toLocaleDateString('sv');
-  document.querySelectorAll('input[type="checkbox"]').forEach(function (box) {
-    const schluessel = heute + ' ' + box.parentElement.textContent.trim();
-    box.checked = localStorage.getItem(schluessel) === 'ja';
-    box.addEventListener('change', function () {
-      localStorage.setItem(schluessel, box.checked ? 'ja' : 'nein');
-    });
-  });
+  const lastPage = localStorage.getItem('lastPage');
+
+  if (lastPage && document.getElementById(lastPage)) {
+    showPage(lastPage);
+  }
+
 </script>
+
 </body>
 </html>
