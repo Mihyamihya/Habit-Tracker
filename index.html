@@ -300,6 +300,7 @@
     .wake-done { border: none; background: none; color: var(--muted); padding: 8px 0; }
     #week { display: grid; grid-template-columns: repeat(7, minmax(0, 1fr)); gap: 3px; margin-top: 10px; }
     .day { padding: 6px 2px; min-width: 0; min-height: 320px; border-radius: 10px; text-align: center; font-size: 11px; }
+    .day { cursor: pointer; }
     .day.today { border: 2px solid var(--purple); }
     .day-head { border-bottom: 1px solid var(--border); padding-bottom: 6px; }
     .day-head strong { display: block; font-size: 13px; }
@@ -609,7 +610,7 @@
       </div>
       <div class="setting-description" id="week-label"></div>
       <div id="week"></div>
-      <div class="setting-description">Termin antippen zum Bearbeiten oder Löschen.</div>
+      <div class="setting-description">Tag antippen für einen neuen Termin, Termin antippen zum Bearbeiten.</div>
 
       <h2 class="section-title">Neuer Termin</h2>
       <form class="card event-form" id="event-form" novalidate>
@@ -831,7 +832,8 @@
 
   const lang = localStorage.getItem('language') || 'de';
   const tr = (de, ja) => lang === 'ja' ? ja : de;
-  const JA = {"Datensicherung": "バックアップ",
+  const JA = {"Tag antippen für einen neuen Termin, Termin antippen zum Bearbeiten.": "日付をタップで予定を追加、予定をタップで編集できます。",
+    "Datensicherung": "バックアップ",
     "Daten sichern": "データを保存",
     "Daten wiederherstellen": "データを復元",
     "Heatmap": "ヒートマップ",
@@ -1483,6 +1485,14 @@
                   element('div', '', format(date, { day: 'numeric', month: 'numeric' })),
                   element('div', 'setting-description', String(date.getFullYear())));
       box.append(head);
+      // Tag antippen (nicht auf einen Termin): Formular mit diesem Datum öffnen
+      box.addEventListener('click', click => {
+        if (click.target.closest('.event')) return;
+        $('event-date').value = key;
+        $('event-message').textContent = tr('Neuer Termin am ', '新しい予定：') + format(date, { day: 'numeric', month: 'numeric', year: 'numeric' });
+        $('event-form').scrollIntoView({ behavior: 'smooth', block: 'start' });
+        $('event-title').focus({ preventScroll: true });
+      });
       if (wakeTimes[key]) box.append(element('div', 'setting-description', '☀' + wakeTimes[key]));
 
       const list = events.filter(e => occurs(e, key)).sort((a, b) => a.start.localeCompare(b.start));
