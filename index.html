@@ -356,6 +356,23 @@
     .bar-track { height: 14px; border-radius: 7px; background: var(--surface-soft); }
     .bar { height: 100%; min-width: 6px; border-radius: 7px; background: var(--gradient); transition: width 0.6s ease; }
 
+    .chips { display: flex; flex-wrap: wrap; justify-content: center; gap: 8px; margin-bottom: 12px; }
+    .chip { border: 2px solid var(--color); border-radius: 20px; padding: 8px 14px; background: transparent; color: var(--text); }
+    .chip.selected { background: var(--color); color: #fff; font-weight: 650; }
+    .chip:disabled:not(.selected) { opacity: 0.35; }
+    .ring { position: relative; width: min(250px, 100%); margin: 8px auto 16px; }
+    .ring svg { display: block; width: 100%; transform: rotate(-90deg); }
+    .ring circle { fill: none; stroke-width: 8; }
+    .ring-track { stroke: var(--surface-soft); }
+    .ring-fill { stroke: url(#ring-colors); stroke-linecap: round; stroke-dasharray: 100; stroke-dashoffset: 100; }
+    .ring .clock { position: absolute; inset: 0; margin: 0; display: grid; place-items: center; font-size: 46px; }
+    .main-button { width: 100%; margin-top: 16px; padding: 16px; border: none; border-radius: 14px; background: var(--gradient); color: #fff; font-size: 18px; font-weight: 700; }
+    .wide { width: 100%; margin-top: 10px; }
+    .quiet-button { margin-top: 14px; padding: 8px 16px; border: none; background: none; color: var(--muted); text-decoration: underline; }
+    .swatches { display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px; }
+    .swatch { height: 34px; border: 3px solid transparent; border-radius: 10px; }
+    .swatch.selected { border-color: var(--text); }
+
     /* SETTINGS */
 
     .setting-row {
@@ -573,22 +590,47 @@
       </div>
 
       <div class="card clock-card">
+        <select id="category" aria-label="Rubrik" hidden></select>
+        <div class="chips" id="chips"></div>
         <div class="habit-form">
-          <select id="category" aria-label="Rubrik"></select>
-          <button class="small-button" id="add-category">+ Rubrik</button>
-          <button class="small-button" id="delete-category" aria-label="Rubrik löschen">×</button>
+          <button class="small-button" type="button" id="add-category">+ Rubrik</button>
+          <button class="small-button" type="button" id="delete-category" aria-label="Rubrik bearbeiten">✎ Rubrik</button>
         </div>
-        <label id="minutes-row">Dauer in Minuten
-          <input id="minutes" type="number" min="1" max="600" value="45" inputmode="numeric">
-        </label>
-        <div class="clock" id="clock">45:00</div>
-        <div class="habit-form controls">
-          <button class="small-button selected" id="start">Start</button>
-          <button class="small-button" id="finish">Beenden &amp; speichern</button>
-          <button class="small-button" id="discard">Verwerfen</button>
+        <div id="minutes-row">
+          <div class="chips">
+            <button type="button" class="small-button" data-minutes="25">25</button>
+            <button type="button" class="small-button" data-minutes="45">45</button>
+            <button type="button" class="small-button" data-minutes="55">55</button>
+            <button type="button" class="small-button" data-minutes="90">90</button>
+          </div>
+          <label>Dauer in Minuten
+            <input id="minutes" type="number" min="1" max="600" value="45" inputmode="numeric">
+          </label>
         </div>
+        <div class="ring">
+          <svg viewBox="0 0 120 120" aria-hidden="true">
+            <defs><linearGradient id="ring-colors" x1="0" y1="0" x2="1" y2="1">
+              <stop offset="0" stop-color="#8051dc"/><stop offset="1" stop-color="#f28a48"/>
+            </linearGradient></defs>
+            <circle cx="60" cy="60" r="54" class="ring-track"/>
+            <circle cx="60" cy="60" r="54" class="ring-fill" id="ring-fill" pathLength="100"/>
+          </svg>
+          <div class="clock" id="clock">45:00</div>
+        </div>
+        <button class="main-button" type="button" id="start">Start</button>
+        <button class="small-button wide" type="button" id="break" hidden>5 min Pause starten</button>
+        <button class="small-button wide" type="button" id="finish">Beenden &amp; speichern</button>
+        <button class="quiet-button" type="button" id="discard">Verwerfen</button>
         <div class="setting-description" id="timer-message" role="status"></div>
       </div>
+
+      <h2 class="section-title">Zeit nachtragen</h2>
+      <form class="card event-form" id="manual-form">
+        <label><span>Rubrik</span><select id="manual-category"></select></label>
+        <label><span>Minuten</span><input type="number" id="manual-minutes" min="1" max="1440" inputmode="numeric" required></label>
+        <label><span>Datum</span><input type="date" id="manual-date" required></label>
+        <button class="small-button selected" type="submit">Nachtragen</button>
+      </form>
 
       <h2 class="section-title">Heute erfasst: <span id="today-total">0 min</span></h2>
       <div id="session-list"></div>
@@ -793,6 +835,17 @@
     </form>
   </dialog>
 
+  <dialog id="category-dialog">
+    <form id="category-form" class="event-form">
+      <strong>Rubrik</strong>
+      <input id="category-name" maxlength="40" required aria-label="Name">
+      <div class="swatches" id="swatches"></div>
+      <button class="small-button selected" type="submit">Speichern</button>
+      <button class="small-button danger" type="button" id="category-delete">Löschen</button>
+      <button class="small-button" type="button" id="category-close">Abbrechen</button>
+    </form>
+  </dialog>
+
   <!-- MOBILE NAVIGATION -->
 
   <nav class="mobile-nav">
@@ -832,7 +885,14 @@
 
   const lang = localStorage.getItem('language') || 'de';
   const tr = (de, ja) => lang === 'ja' ? ja : de;
-  const JA = {"Tag antippen für einen neuen Termin, Termin antippen zum Bearbeiten.": "日付をタップで予定を追加、予定をタップで編集できます。",
+  const JA = {"5 min Pause starten": "5分休憩を開始",
+    "Zeit nachtragen": "時間を追加",
+    "Minuten": "分",
+    "Datum": "日付",
+    "Nachtragen": "追加する",
+    "✎ Rubrik": "✎ カテゴリー",
+    "Rubrik bearbeiten": "カテゴリーを編集",
+    "Tag antippen für einen neuen Termin, Termin antippen zum Bearbeiten.": "日付をタップで予定を追加、予定をタップで編集できます。",
     "Datensicherung": "バックアップ",
     "Daten sichern": "データを保存",
     "Daten wiederherstellen": "データを復元",
@@ -1182,15 +1242,22 @@
   const load = (key, fallback) => JSON.parse(localStorage.getItem(key)) || fallback;
 
   let categories = load('categories', ['Japanisch', 'Uni', 'Lesen']);
+  // Je drei Töne: Rot, Blau, Grün, Orange, Lila
+  const PALETTE = ['#a8323e', '#d9485a', '#e8798a', '#24508f', '#3478d4', '#4f9bd9',
+                   '#2f6b46', '#3f9360', '#69ad6b', '#b85c14', '#e07b24', '#d99a1e',
+                   '#5b34a8', '#8051dc', '#a97bd6'];
+  let colors = load('catColors', {});
+  const colorOf = name => colors[name] ||
+    (categories.indexOf(name) >= 0 ? PALETTE[(categories.indexOf(name) * 3 + 1) % PALETTE.length] : '#898895');
   let sessions = load('sessions', []); // { id, category, date, seconds }
   let run = load('run', null);         // laufende Messung
   let mode = run ? run.mode : 'timer';
-  let audio;
 
   function store() {
     localStorage.setItem('categories', JSON.stringify(categories));
     localStorage.setItem('sessions', JSON.stringify(sessions));
     localStorage.setItem('run', JSON.stringify(run));
+    localStorage.setItem('catColors', JSON.stringify(colors));
   }
 
   const elapsed = () => run ? run.before + (run.since ? (Date.now() - run.since) / 1000 : 0) : 0;
@@ -1199,20 +1266,12 @@
     pad(Math.floor(sec / 60) % 60) + ':' + pad(Math.floor(sec % 60));
   const duration = sec => sec < 60 ? Math.round(sec) + tr(' s', '秒') : Math.round(sec / 60) + tr(' min', '分');
 
-  function beep() {
-    if (navigator.vibrate) navigator.vibrate([300, 100, 300]);
-    if (!audio) return;
-    [0, 0.4, 0.8].forEach(start => {
-      const tone = audio.createOscillator();
-      tone.frequency.value = 880;
-      tone.connect(audio.destination);
-      tone.start(audio.currentTime + start);
-      tone.stop(audio.currentTime + start + 0.25);
-    });
-  }
-
   function finish(seconds) {
-    if (seconds >= 1) {
+    const complete = run.mode === 'timer' && seconds >= run.target;
+    $('break').hidden = run.isBreak || !complete; // nach einem fertigen Timer Pause anbieten
+    if (run.isBreak) {
+      $('timer-message').textContent = tr('Pause vorbei.', '休憩終了です。');
+    } else if (seconds >= 1) {
       sessions.push({ id: Date.now(), category: run.category, date: run.date, seconds: Math.round(seconds) });
       $('timer-message').textContent = tr(duration(seconds) + ' für ' + run.category + ' gespeichert.', run.category + 'に' + duration(seconds) + 'を保存しました。');
     }
@@ -1224,10 +1283,13 @@
   function tick() {
     if (run && run.mode === 'timer' && elapsed() >= run.target) {
       finish(run.target);
-      beep();
       return;
     }
     const target = Math.max(0, Number($('minutes').value) || 0) * 60;
+    // Ring: Timer zeigt den Anteil der Dauer, Stoppuhr eine Runde pro Stunde
+    const part = !run ? 0 : mode === 'timer' ? elapsed() / run.target : (elapsed() % 3600) / 3600;
+    $('ring-fill').style.strokeDashoffset = 100 - Math.min(1, part) * 100;
+    $('ring-fill').style.opacity = part ? 1 : 0;
     $('clock').textContent = clockText(
       mode === 'stopwatch' ? elapsed() : run ? Math.ceil(run.target - elapsed()) : target);
   }
@@ -1237,12 +1299,32 @@
     const chosen = run ? run.category : localStorage.getItem('category');
     if (categories.includes(chosen)) $('category').value = chosen;
 
+    $('chips').replaceChildren(...categories.map(name => {
+      const chip = element('button', 'chip' + (name === $('category').value ? ' selected' : ''), name);
+      chip.type = 'button';
+      chip.disabled = !!run;
+      chip.style.setProperty('--color', colorOf(name));
+      chip.addEventListener('click', () => { localStorage.setItem('category', name); renderTimer(); });
+      return chip;
+    }));
+    const manual = $('manual-category').value;
+    $('manual-category').replaceChildren(...categories.map(name => new Option(name, name)));
+    $('manual-category').value = categories.includes(manual) ? manual : $('category').value;
+    if (!$('manual-date').value) $('manual-date').value = dayKey(today());
+    document.querySelectorAll('[data-minutes]').forEach(b => {
+      b.disabled = !!run;
+      b.classList.toggle('selected', b.dataset.minutes === $('minutes').value);
+    });
+    $('discard').textContent = tr('Verwerfen', '破棄');
+    $('discard').dataset.sure = '';
+
     document.querySelectorAll('[data-mode]').forEach(b => {
       b.classList.toggle('selected', b.dataset.mode === mode);
       b.disabled = !!run;
     });
     ['category', 'add-category', 'delete-category', 'minutes'].forEach(id => $(id).disabled = !!run);
-    $('minutes-row').hidden = mode !== 'timer';
+    $('minutes-row').hidden = mode !== 'timer' || !!run;
+    $('add-category').parentElement.hidden = !!run; // während der Messung nur das Nötige zeigen
     $('start').textContent = !run ? tr('Start', 'スタート') : run.since ? tr('Pause', '一時停止') : tr('Weiter', '再開');
     $('finish').hidden = $('discard').hidden = !run;
 
@@ -1362,6 +1444,7 @@
       const bar = element('div', 'bar', '');
       // Maßstab wächst mit dem Zeitraum; wer darüber liegt, bestimmt selbst den Maßstab
       const width = seconds / Math.max(statDays * FULL_BAR_PER_DAY, sorted[0][1]) * 100 + '%';
+      bar.style.background = colorOf(name);
       bar.style.width = barWidths[name] || '0%';
       barWidths[name] = width;
       requestAnimationFrame(() => requestAnimationFrame(() => bar.style.width = width));
@@ -1388,16 +1471,13 @@
   });
 
   $('start').addEventListener('click', () => {
-    // Ton muss durch einen Klick freigeschaltet werden
-    const Context = window.AudioContext || window.webkitAudioContext;
-    if (Context) { audio = audio || new Context(); audio.resume(); }
-
     if (!run) {
       const target = Math.round(Number($('minutes').value) * 60);
       if (!$('category').value) { $('timer-message').textContent = tr('Leg zuerst eine Rubrik an.', '先にカテゴリーを作ってください。'); return; }
       if (mode === 'timer' && !(target > 0)) { $('timer-message').textContent = tr('Gib eine Dauer ein.', '時間を入力してください。'); return; }
       run = { mode, category: $('category').value, date: dayKey(today()), target, before: 0, since: Date.now() };
       $('timer-message').textContent = '';
+      $('break').hidden = true;
     } else if (run.since) {
       run.before = elapsed();
       run.since = null;
@@ -1409,30 +1489,97 @@
   });
 
   $('finish').addEventListener('click', () => finish(elapsed()));
+  $('break').addEventListener('click', () => {
+    mode = 'timer';
+    run = { mode, isBreak: true, category: $('category').value, date: dayKey(today()), target: 300, before: 0, since: Date.now() };
+    $('break').hidden = true;
+    $('timer-message').textContent = tr('Pause läuft.', '休憩中です。');
+    store();
+    renderTimer();
+  });
+  // Zweimal antippen statt Browser-Fenster (das wird auf manchen Geräten unterdrückt)
   $('discard').addEventListener('click', () => {
-    if (!confirm(tr('Diese Zeit wirklich verwerfen?', 'この時間を破棄しますか？'))) return;
+    if (!$('discard').dataset.sure) {
+      $('discard').dataset.sure = '1';
+      $('discard').textContent = tr('Wirklich verwerfen? Nochmal tippen', 'もう一度タップで破棄');
+      return;
+    }
     run = null;
     store();
+    $('timer-message').textContent = tr('Zeit verworfen.', '時間を破棄しました。');
     renderTimer();
   });
 
-  $('minutes').addEventListener('input', tick);
+  document.querySelectorAll('[data-minutes]').forEach(button => button.addEventListener('click', () => {
+    $('minutes').value = button.dataset.minutes;
+    renderTimer();
+  }));
+
+  $('manual-form').addEventListener('submit', event => {
+    event.preventDefault();
+    const category = $('manual-category').value;
+    const minutes = Number($('manual-minutes').value);
+    if (!category || !(minutes > 0)) return;
+    sessions.push({ id: Date.now(), category, date: $('manual-date').value, seconds: Math.round(minutes * 60) });
+    store();
+    $('manual-minutes').value = '';
+    $('timer-message').textContent = tr(minutes + ' min für ' + category + ' nachgetragen.', category + 'に' + minutes + '分を追加しました。');
+    renderTimer();
+    $('timer-message').scrollIntoView({ behavior: 'smooth', block: 'center' });
+  });
+
+  $('minutes').addEventListener('input', () => {
+    document.querySelectorAll('[data-minutes]').forEach(b => b.classList.toggle('selected', b.dataset.minutes === $('minutes').value));
+    tick();
+  });
   $('category').addEventListener('change', () => localStorage.setItem('category', $('category').value));
 
-  $('add-category').addEventListener('click', () => {
-    const name = (prompt(tr('Name der neuen Rubrik:', '新しいカテゴリー名：')) || '').trim().slice(0, 40);
+  let editedCategory = null; // null = neue Rubrik
+  let pickedColor;
+
+  function showSwatches() {
+    $('swatches').replaceChildren(...PALETTE.map(color => {
+      const swatch = element('button', 'swatch' + (color === pickedColor ? ' selected' : ''), '');
+      swatch.type = 'button';
+      swatch.style.background = color;
+      swatch.setAttribute('aria-label', tr('Farbe ', '色 ') + color);
+      swatch.addEventListener('click', () => { pickedColor = color; showSwatches(); });
+      return swatch;
+    }));
+  }
+
+  function openCategory(name) {
+    editedCategory = name;
+    $('category-name').value = name || '';
+    $('category-name').readOnly = !!name; // Namen bleiben, damit alte Zeiten zugeordnet bleiben
+    $('category-delete').hidden = !name;
+    pickedColor = name ? colorOf(name) : PALETTE[(categories.length * 3 + 1) % PALETTE.length];
+    showSwatches();
+    $('category-dialog').showModal();
+  }
+
+  $('add-category').addEventListener('click', () => openCategory(null));
+  $('delete-category').addEventListener('click', () => { if ($('category').value) openCategory($('category').value); });
+  $('category-close').addEventListener('click', () => $('category-dialog').close());
+  $('category-form').addEventListener('submit', event => {
+    event.preventDefault();
+    const name = editedCategory || $('category-name').value.trim();
     if (!name) return;
+    // bisherige Farben festhalten, damit sie sich beim Löschen anderer Rubriken nicht ändern
+    categories.forEach(c => colors[c] = colorOf(c));
     if (!categories.includes(name)) categories.push(name);
+    colors[name] = pickedColor;
     localStorage.setItem('category', name);
     store();
+    $('category-dialog').close();
     renderTimer();
   });
-
-  $('delete-category').addEventListener('click', () => {
-    const name = $('category').value;
-    if (!name || !confirm(tr('Rubrik "' + name + '" löschen? Erfasste Zeiten bleiben erhalten.', 'カテゴリー「' + name + '」を削除しますか？記録した時間は残ります。'))) return;
-    categories = categories.filter(c => c !== name);
+  $('category-delete').addEventListener('click', () => {
+    if (!confirm(tr('Rubrik "' + editedCategory + '" löschen? Erfasste Zeiten bleiben erhalten.', 'カテゴリー「' + editedCategory + '」を削除しますか？記録した時間は残ります。'))) return;
+    categories.forEach(c => colors[c] = colorOf(c));
+    categories = categories.filter(c => c !== editedCategory);
     store();
+    $('category-dialog').close();
     renderTimer();
   });
 
@@ -1600,7 +1747,7 @@
 
   // DATENSICHERUNG
 
-  const BACKUP_KEYS = ['habits', 'categories', 'sessions', 'run', 'events', 'wake', 'category', 'theme', 'font', 'language'];
+  const BACKUP_KEYS = ['habits', 'categories', 'sessions', 'run', 'events', 'wake', 'category', 'catColors', 'theme', 'font', 'language'];
 
   function showBackupInfo() {
     const last = localStorage.getItem('lastBackup');
