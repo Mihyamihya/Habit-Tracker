@@ -1,4 +1,3 @@
-
 <!DOCTYPE html>
 <html lang="de">
 <head>
@@ -23,6 +22,15 @@
       --gradient: linear-gradient(110deg, #8051dc, #f28a48);
       --radius: 16px;
       --sidebar-width: 230px;
+    }
+
+    :root[data-theme="notebook"] {
+      --background: #fbf3dc;
+      --surface: #fdf7e6;
+      --surface-soft: #f6ecd0;
+      --text: #43372a;
+      --muted: #8a7a62;
+      --border: #e3d3ac;
     }
 
     * {
@@ -252,6 +260,24 @@
       margin-bottom: 12px;
     }
 
+    /* HABITS */
+
+    .habit-form, .day-switch { display: flex; flex-wrap: wrap; gap: 8px; margin-bottom: 12px; }
+    input, select, .small-button {
+      font: inherit; font-size: 16px; color: var(--text); background: var(--surface);
+      border: 1px solid var(--border); border-radius: 10px; padding: 10px 12px;
+    }
+    .habit-form input { flex: 1; min-width: 160px; }
+    .small-button.selected, .habit-form button { border-color: var(--purple); color: var(--purple); font-weight: 650; }
+    .habit { display: flex; align-items: center; gap: 12px; padding: 14px; margin-bottom: 10px; }
+    .check {
+      width: 42px; height: 42px; flex: none; border-radius: 50%;
+      border: 2px solid var(--purple); background: transparent; color: transparent; font-size: 20px;
+    }
+    .check.done { background: var(--gradient); border-color: transparent; color: #fff; }
+    .habit-info { flex: 1; min-width: 0; overflow-wrap: anywhere; }
+    .delete { border: none; background: none; color: var(--muted); font-size: 22px; padding: 6px 10px; }
+
     /* SETTINGS */
 
     .setting-row {
@@ -281,7 +307,7 @@
 
       .main {
         margin-left: 0;
-        padding: 24px 20px 100px;
+        padding: 24px 20px 140px;
       }
 
       .mobile-nav {
@@ -291,23 +317,24 @@
         right: 0;
         display: flex;
         justify-content: space-around;
-        background: rgba(255,255,255,0.96);
+        background: var(--surface);
         border-top: 1px solid var(--border);
-        padding: 9px 3px calc(9px + env(safe-area-inset-bottom));
+        padding: 12px 3px calc(22px + env(safe-area-inset-bottom));
         z-index: 20;
       }
 
       .mobile-nav .nav-button {
         flex-direction: column;
         gap: 4px;
-        padding: 7px 3px;
+        padding: 9px 2px;
         border-radius: 9px;
-        font-size: 10px;
+        font-size: 13px;
         text-align: center;
       }
 
       .mobile-nav .nav-icon {
-        font-size: 19px;
+        font-size: 25px;
+        width: auto;
       }
 
       .card-grid {
@@ -403,32 +430,49 @@
 
         <div class="card">
           <div class="card-label">Heutiger Fortschritt</div>
-          <div class="card-value">0 / 2</div>
+          <div class="card-value" id="today-progress">0 / 2</div>
           <div class="card-description">Gewohnheiten erledigt</div>
         </div>
 
         <div class="card">
           <div class="card-label">Aktuelle Streak</div>
-          <div class="card-value">0 Tage</div>
-          <div class="card-description">Aufeinanderfolgende Tage</div>
+          <div class="card-value" id="current-streak">0 Tage</div>
+          <div class="card-description">Tage, an denen alles Tägliche erledigt war</div>
         </div>
 
         <div class="card">
           <div class="card-label">Wochenfortschritt</div>
-          <div class="card-value">0 %</div>
+          <div class="card-value" id="week-progress">0 %</div>
           <div class="card-description">Erreichte Wochenziele</div>
         </div>
 
       </div>
 
-      <h2 class="section-title">Deine Gewohnheiten</h2>
-
-      <div class="placeholder">
-        <div class="placeholder-icon">◈</div>
-        <strong>Deine Gewohnheiten erscheinen hier</strong>
-        In diesem Bereich entwickeln wir dein Habit-Tracking
-        mit täglichen und flexiblen Wochenzielen.
+      <div class="day-switch">
+        <button class="small-button selected" data-offset="0">Heute</button>
+        <button class="small-button" data-offset="1">Gestern nachtragen</button>
       </div>
+
+      <h2 class="section-title">Täglich</h2>
+      <div id="daily-list"></div>
+
+      <h2 class="section-title">Wöchentlich</h2>
+      <div id="weekly-list"></div>
+
+      <h2 class="section-title">Neue Gewohnheit</h2>
+      <form class="habit-form" id="habit-form">
+        <input id="habit-name" placeholder="Name, z. B. Uni-Aufgaben" maxlength="60" required>
+        <select id="habit-goal">
+          <option value="0">Täglich</option>
+          <option value="1">1× pro Woche</option>
+          <option value="2">2× pro Woche</option>
+          <option value="3">3× pro Woche</option>
+          <option value="4">4× pro Woche</option>
+          <option value="5">5× pro Woche</option>
+          <option value="6">6× pro Woche</option>
+        </select>
+        <button class="small-button" type="submit">Hinzufügen</button>
+      </form>
 
     </section>
 
@@ -566,7 +610,10 @@
             </div>
           </div>
 
-          <span>Clean</span>
+          <select id="theme">
+            <option value="clean">Schlicht weiß</option>
+            <option value="notebook">Notizheft</option>
+          </select>
         </div>
 
         <div class="setting-row">
@@ -692,6 +739,137 @@
   if (lastPage && document.getElementById(lastPage)) {
     showPage(lastPage);
   }
+
+  // DESIGN
+
+  const themeSelect = document.getElementById('theme');
+  themeSelect.value = localStorage.getItem('theme') || 'clean';
+  document.documentElement.dataset.theme = themeSelect.value;
+  themeSelect.addEventListener('change', () => {
+    document.documentElement.dataset.theme = themeSelect.value;
+    localStorage.setItem('theme', themeSelect.value);
+  });
+
+  // GEWOHNHEITEN
+  const plural = (n, one, many) => n + ' ' + (n === 1 ? one : many);
+  // goal 0 = täglich, sonst Anzahl pro Woche (Montag bis Sonntag)
+
+  const dayKey = date => date.toLocaleDateString('sv');
+  const addDays = (date, n) => new Date(date.getFullYear(), date.getMonth(), date.getDate() + n, 12);
+  const today = () => addDays(new Date(), 0);
+  const monday = date => addDays(date, -((date.getDay() + 6) % 7));
+
+  let habits = JSON.parse(localStorage.getItem('habits')) || [
+    { id: 1, name: 'Anki', goal: 0, created: dayKey(today()), done: [] },
+    { id: 2, name: '30 Min. lesen', goal: 0, created: dayKey(today()), done: [] },
+    { id: 3, name: 'Gym', goal: 4, created: dayKey(today()), done: [] }
+  ];
+  let offset = 0; // 0 = heute, 1 = gestern
+
+  const save = () => localStorage.setItem('habits', JSON.stringify(habits));
+  const isDone = (habit, date) => habit.done.includes(dayKey(date));
+  const weekCount = (habit, start) =>
+    [0, 1, 2, 3, 4, 5, 6].filter(i => isDone(habit, addDays(start, i))).length;
+
+  // Zählt rückwärts. Der laufende Tag bzw. die laufende Woche bricht die Streak noch nicht.
+  function streak(start, step, success) {
+    let count = success(start) ? 1 : 0;
+    for (let date = addDays(start, -step); success(date); date = addDays(date, -step)) count++;
+    return count;
+  }
+
+  function allDailyDone(date) {
+    const key = dayKey(date);
+    // zählt Gewohnheiten, die es damals schon gab oder die nachgetragen wurden
+    const active = habits.filter(h => h.goal === 0 && (h.created <= key || h.done.includes(key)));
+    return active.length > 0 && active.every(h => h.done.includes(key));
+  }
+
+  function element(tag, className, text) {
+    const el = document.createElement(tag);
+    el.className = className;
+    el.textContent = text;
+    return el;
+  }
+
+  function render() {
+    const now = today();
+    const selected = addDays(now, -offset);
+    const lists = { daily: document.getElementById('daily-list'), weekly: document.getElementById('weekly-list') };
+    lists.daily.replaceChildren();
+    lists.weekly.replaceChildren();
+
+    habits.forEach(habit => {
+      const row = element('div', 'card habit', '');
+      const check = element('button', 'check' + (isDone(habit, selected) ? ' done' : ''), '✓');
+      check.setAttribute('aria-label', habit.name + ' abhaken');
+      check.setAttribute('aria-pressed', isDone(habit, selected));
+      check.addEventListener('click', () => {
+        const key = dayKey(selected);
+        habit.done = habit.done.includes(key) ? habit.done.filter(d => d !== key) : [...habit.done, key];
+        save();
+        render();
+      });
+
+      let text;
+      if (habit.goal === 0) {
+        text = 'Streak: ' + plural(streak(now, 1, d => isDone(habit, d)), 'Tag', 'Tage');
+      } else {
+        const weeks = streak(monday(now), 7, start => weekCount(habit, start) >= habit.goal);
+        text = 'Diese Woche ' + weekCount(habit, monday(now)) + '/' + habit.goal + ' · Streak: ' + plural(weeks, 'Woche', 'Wochen');
+      }
+      const info = element('div', 'habit-info', '');
+      info.append(element('strong', '', habit.name), element('div', 'setting-description', text));
+
+      const remove = element('button', 'delete', '×');
+      remove.setAttribute('aria-label', habit.name + ' löschen');
+      remove.addEventListener('click', () => {
+        if (!confirm('"' + habit.name + '" mit allen Einträgen löschen?')) return;
+        habits = habits.filter(h => h !== habit);
+        save();
+        render();
+      });
+
+      row.append(check, info, remove);
+      lists[habit.goal === 0 ? 'daily' : 'weekly'].append(row);
+    });
+
+    const daily = habits.filter(h => h.goal === 0);
+    const weekly = habits.filter(h => h.goal > 0);
+    const goalSum = weekly.reduce((sum, h) => sum + h.goal, 0);
+    const reached = weekly.reduce((sum, h) => sum + Math.min(h.goal, weekCount(h, monday(now))), 0);
+
+    document.getElementById('today-progress').textContent =
+      daily.filter(h => isDone(h, now)).length + ' / ' + daily.length;
+    document.getElementById('current-streak').textContent = plural(streak(now, 1, allDailyDone), 'Tag', 'Tage');
+    document.getElementById('week-progress').textContent =
+      (goalSum ? Math.round(reached / goalSum * 100) : 0) + ' %';
+  }
+
+  document.querySelectorAll('[data-offset]').forEach(button => {
+    button.addEventListener('click', () => {
+      offset = Number(button.dataset.offset);
+      document.querySelectorAll('[data-offset]').forEach(b => b.classList.toggle('selected', b === button));
+      render();
+    });
+  });
+
+  document.getElementById('habit-form').addEventListener('submit', event => {
+    event.preventDefault();
+    const name = document.getElementById('habit-name').value.trim();
+    if (!name) return;
+    habits.push({ id: Date.now(), name, goal: Number(document.getElementById('habit-goal').value),
+                  created: dayKey(today()), done: [] });
+    save();
+    event.target.reset();
+    render();
+  });
+
+  // Beim Zurückkehren in die App (z. B. am nächsten Tag) neu zeichnen
+  document.addEventListener('visibilitychange', () => { if (!document.hidden) render(); });
+
+  save();
+  render();
 
 </script>
 
