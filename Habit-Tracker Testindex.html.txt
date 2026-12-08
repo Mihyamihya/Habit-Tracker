@@ -1,0 +1,43 @@
+<!DOCTYPE html>
+<html lang="de">
+<link rel="manifest" href="manifest.json">
+<link rel="apple-touch-icon" href="icon.png">
+<script>
+  if ('serviceWorker' in navigator) navigator.serviceWorker.register('sw.js');
+</script>
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Mein Habit-Tracker</title>
+  <style>
+    body { font-family: sans-serif; max-width: 400px; margin: 40px auto; padding: 0 16px; }
+    label { display: block; padding: 12px; border-bottom: 1px solid #ddd; }
+  </style>
+</head>
+<body>
+  <h1>Heute</h1>
+  <label><input type="checkbox"> Anki</label>
+  <label><input type="checkbox"> 30 Min. lesen</label>
+  <label><input type="checkbox"> Gym</label>
+  <label><input type="checkbox"> Meditieren</label>
+<script>
+  // Heutiges Datum, z. B. "2026-12-08"
+  const heute = new Date().toLocaleDateString('sv');
+
+  const boxen = document.querySelectorAll('input[type="checkbox"]');
+
+  boxen.forEach(function (box) {
+    const name = box.parentElement.textContent.trim();
+    const schluessel = heute + ' ' + name;
+
+    // Beim Öffnen: gespeicherten Zustand laden
+    box.checked = localStorage.getItem(schluessel) === 'ja';
+
+    // Beim Klicken: neuen Zustand speichern
+    box.addEventListener('change', function () {
+      localStorage.setItem(schluessel, box.checked ? 'ja' : 'nein');
+    });
+  });
+</script>
+</body>
+</html>
