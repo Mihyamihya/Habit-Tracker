@@ -278,6 +278,14 @@
     .habit-info { flex: 1; min-width: 0; overflow-wrap: anywhere; }
     .delete { border: none; background: none; color: var(--muted); font-size: 22px; padding: 6px 10px; }
 
+    /* TIMER */
+
+    .clock-card { text-align: center; margin-bottom: 24px; }
+    .clock-card .habit-form { justify-content: center; }
+    .clock { font-size: 56px; font-weight: 720; font-variant-numeric: tabular-nums; margin: 18px 0; }
+    #minutes { width: 90px; margin-left: 8px; }
+    [hidden] { display: none !important; }
+
     /* SETTINGS */
 
     .setting-row {
@@ -485,33 +493,31 @@
         <p>Behalte im Blick, wofür du deine Zeit verwendest.</p>
       </div>
 
-      <div class="card-grid">
-
-        <div class="card">
-          <div class="card-label">Countdown</div>
-          <div class="card-value">00:00</div>
-          <div class="card-description">Eine feste Zeitdauer einstellen</div>
-        </div>
-
-        <div class="card">
-          <div class="card-label">Stoppuhr</div>
-          <div class="card-value">00:00</div>
-          <div class="card-description">Vergangene Zeit messen</div>
-        </div>
-
-        <div class="card">
-          <div class="card-label">Heute erfasst</div>
-          <div class="card-value">0 min</div>
-          <div class="card-description">Gesamte aufgezeichnete Zeit</div>
-        </div>
-
+      <div class="day-switch">
+        <button class="small-button selected" data-mode="timer">Timer</button>
+        <button class="small-button" data-mode="stopwatch">Stoppuhr</button>
       </div>
 
-      <div class="placeholder">
-        <div class="placeholder-icon">◷</div>
-        <strong>Dein Zeitmanagement</strong>
-        Hier entstehen Timer, Stoppuhr und eigene Zeitkategorien.
+      <div class="card clock-card">
+        <div class="habit-form">
+          <select id="category" aria-label="Rubrik"></select>
+          <button class="small-button" id="add-category">+ Rubrik</button>
+          <button class="small-button" id="delete-category" aria-label="Rubrik löschen">×</button>
+        </div>
+        <label id="minutes-row">Dauer in Minuten
+          <input id="minutes" type="number" min="1" max="600" value="45" inputmode="numeric">
+        </label>
+        <div class="clock" id="clock">45:00</div>
+        <div class="habit-form controls">
+          <button class="small-button selected" id="start">Start</button>
+          <button class="small-button" id="finish">Beenden &amp; speichern</button>
+          <button class="small-button" id="discard">Verwerfen</button>
+        </div>
+        <div class="setting-description" id="timer-message" role="status"></div>
       </div>
+
+      <h2 class="section-title">Heute erfasst: <span id="today-total">0 min</span></h2>
+      <div id="session-list"></div>
 
     </section>
 
@@ -880,6 +886,155 @@
 
   save();
   render();
+
+  // TIMER & STOPPUHR
+  // Gerechnet wird mit Uhrzeiten, damit die Zeit auch stimmt, wenn die App zu war.
+
+  const $ = id => document.getElementById(id);
+  const load = (key, fallback) => JSON.parse(localStorage.getItem(key)) || fallback;
+
+  let categories = load('categories', ['Japanisch', 'Uni', 'Lesen']);
+  let sessions = load('sessions', []); // { id, category, date, seconds }
+  let run = load('run', null);         // laufende Messung
+  let mode = run ? run.mode : 'timer';
+  let audio;
+
+  function store() {
+    localStorage.setItem('categories', JSON.stringify(categories));
+    localStorage.setItem('sessions', JSON.stringify(sessions));
+    localStorage.setItem('run', JSON.stringify(run));
+  }
+
+  const elapsed = () => run ? run.before + (run.since ? (Date.now() - run.since) / 1000 : 0) : 0;
+  const pad = n => String(n).padStart(2, '0');
+  const clockText = sec => (sec >= 3600 ? Math.floor(sec / 3600) + ':' : '') +
+    pad(Math.floor(sec / 60) % 60) + ':' + pad(Math.floor(sec % 60));
+  const duration = sec => sec < 60 ? Math.round(sec) + ' s' : Math.round(sec / 60) + ' min';
+
+  function beep() {
+    if (navigator.vibrate) navigator.vibrate([300, 100, 300]);
+    if (!audio) return;
+    [0, 0.4, 0.8].forEach(start => {
+      const tone = audio.createOscillator();
+      tone.frequency.value = 880;
+      tone.connect(audio.destination);
+      tone.start(audio.currentTime + start);
+      tone.stop(audio.currentTime + start + 0.25);
+    });
+  }
+
+  function finish(seconds) {
+    if (seconds >= 1) {
+      sessions.push({ id: Date.now(), category: run.category, date: run.date, seconds: Math.round(seconds) });
+      $('timer-message').textContent = duration(seconds) + ' für ' + run.category + ' gespeichert.';
+    }
+    run = null;
+    store();
+    renderTimer();
+  }
+
+  function tick() {
+    if (run && run.mode === 'timer' && elapsed() >= run.target) {
+      finish(run.target);
+      beep();
+      return;
+    }
+    const target = Math.max(0, Number($('minutes').value) || 0) * 60;
+    $('clock').textContent = clockText(
+      mode === 'stopwatch' ? elapsed() : run ? Math.ceil(run.target - elapsed()) : target);
+  }
+
+  function renderTimer() {
+    $('category').replaceChildren(...categories.map(name => new Option(name, name)));
+    const chosen = run ? run.category : localStorage.getItem('category');
+    if (categories.includes(chosen)) $('category').value = chosen;
+
+    document.querySelectorAll('[data-mode]').forEach(b => {
+      b.classList.toggle('selected', b.dataset.mode === mode);
+      b.disabled = !!run;
+    });
+    ['category', 'add-category', 'delete-category', 'minutes'].forEach(id => $(id).disabled = !!run);
+    $('minutes-row').hidden = mode !== 'timer';
+    $('start').textContent = !run ? 'Start' : run.since ? 'Pause' : 'Weiter';
+    $('finish').hidden = $('discard').hidden = !run;
+
+    const todays = sessions.filter(x => x.date === dayKey(today()));
+    $('today-total').textContent = duration(todays.reduce((sum, x) => sum + x.seconds, 0));
+    $('session-list').replaceChildren(...todays.slice().reverse().map(session => {
+      const row = element('div', 'card habit', '');
+      const info = element('div', 'habit-info', '');
+      info.append(element('strong', '', session.category),
+                  element('div', 'setting-description', duration(session.seconds)));
+      const remove = element('button', 'delete', '×');
+      remove.setAttribute('aria-label', 'Eintrag löschen');
+      remove.addEventListener('click', () => {
+        if (!confirm('Diesen Eintrag löschen?')) return;
+        sessions = sessions.filter(x => x !== session);
+        store();
+        renderTimer();
+      });
+      row.append(info, remove);
+      return row;
+    }));
+    tick();
+  }
+
+  document.querySelectorAll('[data-mode]').forEach(button => {
+    button.addEventListener('click', () => { mode = button.dataset.mode; renderTimer(); });
+  });
+
+  $('start').addEventListener('click', () => {
+    // Ton muss durch einen Klick freigeschaltet werden
+    const Context = window.AudioContext || window.webkitAudioContext;
+    if (Context) { audio = audio || new Context(); audio.resume(); }
+
+    if (!run) {
+      const target = Math.round(Number($('minutes').value) * 60);
+      if (!$('category').value) { $('timer-message').textContent = 'Leg zuerst eine Rubrik an.'; return; }
+      if (mode === 'timer' && !(target > 0)) { $('timer-message').textContent = 'Gib eine Dauer ein.'; return; }
+      run = { mode, category: $('category').value, date: dayKey(today()), target, before: 0, since: Date.now() };
+      $('timer-message').textContent = '';
+    } else if (run.since) {
+      run.before = elapsed();
+      run.since = null;
+    } else {
+      run.since = Date.now();
+    }
+    store();
+    renderTimer();
+  });
+
+  $('finish').addEventListener('click', () => finish(elapsed()));
+  $('discard').addEventListener('click', () => {
+    if (!confirm('Diese Zeit wirklich verwerfen?')) return;
+    run = null;
+    store();
+    renderTimer();
+  });
+
+  $('minutes').addEventListener('input', tick);
+  $('category').addEventListener('change', () => localStorage.setItem('category', $('category').value));
+
+  $('add-category').addEventListener('click', () => {
+    const name = (prompt('Name der neuen Rubrik:') || '').trim().slice(0, 40);
+    if (!name) return;
+    if (!categories.includes(name)) categories.push(name);
+    localStorage.setItem('category', name);
+    store();
+    renderTimer();
+  });
+
+  $('delete-category').addEventListener('click', () => {
+    const name = $('category').value;
+    if (!name || !confirm('Rubrik "' + name + '" löschen? Erfasste Zeiten bleiben erhalten.')) return;
+    categories = categories.filter(c => c !== name);
+    store();
+    renderTimer();
+  });
+
+  setInterval(tick, 250);
+  document.addEventListener('visibilitychange', () => { if (!document.hidden) renderTimer(); });
+  renderTimer();
 
 </script>
 
