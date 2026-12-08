@@ -821,6 +821,16 @@
       const info = element('div', 'habit-info', '');
       info.append(element('strong', '', habit.name), element('div', 'setting-description', text));
 
+      const edit = element('button', 'delete', '✎');
+      edit.setAttribute('aria-label', habit.name + ' umbenennen');
+      edit.addEventListener('click', () => {
+        const name = (prompt('Neuer Name:', habit.name) || '').trim().slice(0, 60);
+        if (!name) return; // abgebrochen oder leer
+        habit.name = name;
+        save();
+        render();
+      });
+
       const remove = element('button', 'delete', '×');
       remove.setAttribute('aria-label', habit.name + ' löschen');
       remove.addEventListener('click', () => {
@@ -830,7 +840,7 @@
         render();
       });
 
-      row.append(check, info, remove);
+      row.append(check, info, edit, remove);
       lists[habit.goal === 0 ? 'daily' : 'weekly'].append(row);
     });
 
