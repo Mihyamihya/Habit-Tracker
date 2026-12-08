@@ -283,6 +283,28 @@
     :root[data-font="lora"] { --font: Lora, "Hiragino Mincho ProN", "Yu Mincho", serif; }
     :root[data-font="hand"] { --font: "Patrick Hand", "Hiragino Maru Gothic ProN", cursive; }
 
+    /* KALENDER UND AUFSTEHZEIT */
+
+    .wake { display: flex; flex-wrap: wrap; justify-content: space-between; align-items: center; gap: 10px; margin-bottom: 16px; }
+    .wake .habit-form { margin: 0; }
+    #week { display: grid; grid-template-columns: repeat(7, minmax(0, 1fr)); gap: 3px; margin-top: 10px; }
+    .day { padding: 6px 2px; min-width: 0; min-height: 320px; border-radius: 10px; text-align: center; font-size: 11px; }
+    .day.today { border: 2px solid var(--purple); }
+    .day-head { border-bottom: 1px solid var(--border); padding-bottom: 6px; }
+    .day-head strong { display: block; font-size: 13px; }
+    .day .setting-description { font-size: 10px; }
+    .event {
+      display: block; width: 100%; margin-top: 5px; padding: 5px 1px; border: none; border-radius: 6px;
+      border-top: 3px solid var(--purple); background: var(--surface-soft); color: var(--text);
+      font-size: 10px; line-height: 1.35; overflow: hidden; overflow-wrap: anywhere;
+    }
+    @media (max-width: 850px) { #week { margin-left: -14px; margin-right: -14px; } }
+    @media (min-width: 851px) { .day, .day .setting-description, .event { font-size: 13px; } }
+    .event-form { display: grid; gap: 12px; }
+    .event-form label { display: flex; justify-content: space-between; align-items: center; gap: 12px; }
+    .event-form input[type="checkbox"] { width: 22px; height: 22px; accent-color: var(--purple); }
+    @media (min-width: 1100px) { #week { grid-template-columns: repeat(7, minmax(0, 1fr)); } .day { padding: 10px; } }
+
     /* TIMER */
 
     .clock-card { text-align: center; margin-bottom: 24px; }
@@ -468,6 +490,14 @@
 
       </div>
 
+      <div class="card wake">
+        <strong>Aufgestanden um</strong>
+        <div class="habit-form">
+          <input type="time" id="wake-time" aria-label="Aufgestanden um">
+          <button class="small-button" id="wake-now">Jetzt</button>
+        </div>
+      </div>
+
       <div class="day-switch">
         <button class="small-button selected" data-offset="0">Heute</button>
         <button class="small-button" data-offset="1">Gestern nachtragen</button>
@@ -542,31 +572,27 @@
         <p>Plane deine Termine und visualisiere deine Aktivität.</p>
       </div>
 
-      <div class="card-grid">
-
-        <div class="card">
-          <div class="card-label">Termine heute</div>
-          <div class="card-value">0</div>
-        </div>
-
-        <div class="card">
-          <div class="card-label">Pendelzeit heute</div>
-          <div class="card-value">0 min</div>
-        </div>
-
-        <div class="card">
-          <div class="card-label">Pendelzeit pro Tag</div>
-          <div class="card-value">80 min</div>
-        </div>
-
+      <div class="day-switch">
+        <button class="small-button" id="week-back" aria-label="Vorherige Woche">‹</button>
+        <button class="small-button" id="week-today">Diese Woche</button>
+        <button class="small-button" id="week-next" aria-label="Nächste Woche">›</button>
       </div>
+      <div class="setting-description" id="week-label"></div>
+      <div id="week"></div>
+      <div class="setting-description">Termin antippen für Details oder zum Löschen.</div>
 
-      <div class="placeholder">
-        <div class="placeholder-icon">▦</div>
-        <strong>Kalender & Heatmap</strong>
-        Hier entwickeln wir deine Terminplanung,
-        automatische Pendelzeit und Aktivitätsübersicht.
-      </div>
+      <h2 class="section-title">Neuer Termin</h2>
+      <form class="card event-form" id="event-form">
+        <input id="event-title" placeholder="Titel, z. B. Uni-Unterricht" maxlength="60" required>
+        <label><span>Datum (erster Termin)</span><input type="date" id="event-date" required></label>
+        <label><span>Von</span><input type="time" id="event-start" required></label>
+        <label><span>Bis</span><input type="time" id="event-end" required></label>
+        <label><span>Jede Woche wiederholen</span><input type="checkbox" id="event-weekly"></label>
+        <label id="until-row" hidden><span>Bis zum (optional)</span><input type="date" id="event-until"></label>
+        <label><span>Mit Pendeln (80 min pro Tag)</span><input type="checkbox" id="event-commute"></label>
+        <button class="small-button selected" type="submit">Termin speichern</button>
+        <div class="setting-description" id="event-message" role="status"></div>
+      </form>
 
     </section>
 
@@ -721,7 +747,22 @@
 
   const lang = localStorage.getItem('language') || 'de';
   const tr = (de, ja) => lang === 'ja' ? ja : de;
-  const JA = {"0 min": "0分",
+  const JA = {"Termin antippen für Details oder zum Löschen.": "予定をタップすると詳細と削除ができます。",
+    "Aufgestanden um": "起床時間",
+    "Jetzt": "今",
+    "Diese Woche": "今週",
+    "Vorherige Woche": "前の週",
+    "Nächste Woche": "次の週",
+    "Neuer Termin": "新しい予定",
+    "Titel, z. B. Uni-Unterricht": "タイトル（例：大学の授業）",
+    "Datum (erster Termin)": "日付（初回）",
+    "Von": "開始",
+    "Bis": "終了",
+    "Jede Woche wiederholen": "毎週繰り返す",
+    "Bis zum (optional)": "繰り返しの終了日（任意）",
+    "Mit Pendeln (80 min pro Tag)": "通学あり（1日80分）",
+    "Termin speichern": "予定を保存",
+    "0 min": "0分",
     "80 min": "80分",
     "Gewohnheiten": "習慣",
     "Habits": "習慣",
@@ -1217,6 +1258,104 @@
   setInterval(tick, 250);
   document.addEventListener('visibilitychange', () => { if (!document.hidden) renderTimer(); });
   renderTimer();
+
+  // KALENDER UND AUFSTEHZEIT
+
+  const COMMUTE = 80;
+  let events = load('events', []);    // { id, title, date, start, end, weekly, until, commute }
+  let wakeTimes = load('wake', {});   // { '2026-12-08': '07:10' }
+  let weekShift = 0;
+
+  const fromKey = key => new Date(key + 'T12:00');
+  const occurs = (event, key) => event.weekly
+    ? key >= event.date && (!event.until || key <= event.until) && fromKey(key).getDay() === fromKey(event.date).getDay()
+    : key === event.date;
+  const format = (date, options) => new Intl.DateTimeFormat(tr('de-DE', 'ja-JP'), options).format(date);
+
+  // Die Aufstehzeit gilt für den Tag, der oben ausgewählt ist (heute oder gestern)
+  const wakeKey = () => dayKey(addDays(today(), -offset));
+
+  function setWake(value) {
+    if (value) wakeTimes[wakeKey()] = value;
+    else delete wakeTimes[wakeKey()];
+    localStorage.setItem('wake', JSON.stringify(wakeTimes));
+    renderCalendar();
+  }
+
+  function renderCalendar() {
+    $('wake-time').value = wakeTimes[wakeKey()] || '';
+    $('wake-now').hidden = offset !== 0;
+
+    const first = addDays(monday(today()), weekShift * 7);
+    const short = { day: 'numeric', month: 'short', year: 'numeric' };
+    $('week-label').textContent = format(first, short) + ' – ' + format(addDays(first, 6), short);
+
+    $('week').replaceChildren(...[0, 1, 2, 3, 4, 5, 6].map(i => {
+      const date = addDays(first, i);
+      const key = dayKey(date);
+      const box = element('div', 'card day' + (key === dayKey(today()) ? ' today' : ''), '');
+      const head = element('div', 'day-head', '');
+      head.append(element('strong', '', format(date, { weekday: 'short' })),
+                  element('div', '', format(date, { day: 'numeric', month: 'numeric' })),
+                  element('div', 'setting-description', String(date.getFullYear())));
+      box.append(head);
+      if (wakeTimes[key]) box.append(element('div', 'setting-description', '☀' + wakeTimes[key]));
+
+      const list = events.filter(e => occurs(e, key)).sort((a, b) => a.start.localeCompare(b.start));
+      list.forEach(event => {
+        const row = element('button', 'event', '');
+        row.append(element('div', '', event.title), element('div', '', event.start), element('div', '', event.end));
+        // Antippen zeigt den vollen Titel und bietet Löschen an
+        row.addEventListener('click', () => {
+          const details = event.title + ', ' + event.start + '–' + event.end + '\n';
+          if (!confirm(details + (event.weekly
+              ? tr('Alle Wiederholungen von "' + event.title + '" löschen?', '「' + event.title + '」の繰り返しをすべて削除しますか？')
+              : tr('"' + event.title + '" löschen?', '「' + event.title + '」を削除しますか？')))) return;
+          events = events.filter(e => e !== event);
+          localStorage.setItem('events', JSON.stringify(events));
+          renderCalendar();
+        });
+        box.append(row);
+      });
+      if (list.some(e => e.commute)) {
+        box.append(element('div', 'setting-description', tr('Pendeln ' + COMMUTE + ' min', '通学 ' + COMMUTE + '分')));
+      }
+      return box;
+    }));
+  }
+
+  $('wake-time').addEventListener('change', () => setWake($('wake-time').value));
+  $('wake-now').addEventListener('click', () => setWake(pad(new Date().getHours()) + ':' + pad(new Date().getMinutes())));
+  document.querySelectorAll('[data-offset]').forEach(b => b.addEventListener('click', renderCalendar));
+
+  $('week-back').addEventListener('click', () => { weekShift--; renderCalendar(); });
+  $('week-next').addEventListener('click', () => { weekShift++; renderCalendar(); });
+  $('week-today').addEventListener('click', () => { weekShift = 0; renderCalendar(); });
+  $('event-weekly').addEventListener('change', () => $('until-row').hidden = !$('event-weekly').checked);
+
+  $('event-form').addEventListener('submit', submit => {
+    submit.preventDefault();
+    const event = {
+      id: Date.now(), title: $('event-title').value.trim(), date: $('event-date').value,
+      start: $('event-start').value, end: $('event-end').value, weekly: $('event-weekly').checked,
+      until: $('event-weekly').checked ? $('event-until').value : '', commute: $('event-commute').checked
+    };
+    if (!event.title) return;
+    if (event.end <= event.start || (event.until && event.until < event.date)) {
+      $('event-message').textContent = tr('Das Ende muss nach dem Anfang liegen.', '終了は開始より後にしてください。');
+      return;
+    }
+    events.push(event);
+    localStorage.setItem('events', JSON.stringify(events));
+    submit.target.reset();
+    $('until-row').hidden = true;
+    $('event-message').textContent = tr('Termin gespeichert.', '予定を保存しました。');
+    weekShift = Math.round((monday(fromKey(event.date)) - monday(today())) / 604800000);
+    renderCalendar();
+  });
+
+  document.addEventListener('visibilitychange', () => { if (!document.hidden) renderCalendar(); });
+  renderCalendar();
 
 </script>
 
