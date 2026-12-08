@@ -1,39 +1,98 @@
 <!DOCTYPE html>
 <html lang="de">
-<link rel="manifest" href="manifest.json">
-<link rel="apple-touch-icon" href="icon.png">
-<script>
-  if ('serviceWorker' in navigator) navigator.serviceWorker.register('sw.js');
-</script>
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <title>Mein Habit-Tracker</title>
+  <link rel="manifest" href="manifest.json">
+  <link rel="apple-touch-icon" href="icon.png">
   <style>
-    body { font-family: sans-serif; max-width: 400px; margin: 40px auto; padding: 0 16px; }
-    label { display: block; padding: 12px; border-bottom: 1px solid #ddd; }
+    /* Farben: Design "Weiß" */
+    :root { --hintergrund: #ffffff; --text: #222222; --linie: #e5e5e5; }
+    /* Farben: Design "Notizheft" */
+    :root[data-design="notizheft"] { --hintergrund: #fbf3dc; --text: #43372a; --linie: #d9c9a3; }
+
+    body { font-family: sans-serif; background: var(--hintergrund); color: var(--text);
+           max-width: 500px; margin: 0 auto; padding: 16px 16px 90px; }
+    h1 { background: linear-gradient(90deg, #7b3fe4, #ff8a2a);
+         -webkit-background-clip: text; background-clip: text; color: transparent; }
+    label { display: block; padding: 14px 4px; border-bottom: 1px solid var(--linie); }
+    input[type="checkbox"] { accent-color: #7b3fe4; }
+
+    /* Nur die aktive Seite ist sichtbar */
+    section { display: none; }
+    section.aktiv { display: block; }
+
+    nav { position: fixed; bottom: 0; left: 0; right: 0; display: flex;
+          background: var(--hintergrund); border-top: 1px solid var(--linie); }
+    nav button { flex: 1; padding: 14px 2px 20px; border: 0; background: none;
+                 color: var(--text); font-size: 12px; }
+    nav button.aktiv { color: #fff; background: linear-gradient(90deg, #7b3fe4, #ff8a2a); }
+    select { padding: 8px; font-size: 16px; }
   </style>
 </head>
 <body>
-  <h1>Heute</h1>
-  <label><input type="checkbox"> Anki</label>
-  <label><input type="checkbox"> 30 Min. lesen</label>
-  <label><input type="checkbox"> Gym</label>
-  <label><input type="checkbox"> Meditieren</label>
+
+  <section id="gewohnheiten" class="aktiv">
+    <h1>Gewohnheiten</h1>
+    <h2>Täglich</h2>
+    <label><input type="checkbox"> Anki</label>
+    <label><input type="checkbox"> 30 Min. lesen</label>
+    <h2>Wöchentlich</h2>
+    <label><input type="checkbox"> Gym</label>
+  </section>
+
+  <section id="timer"><h1>Timer</h1><p>Kommt in Schritt 3.</p></section>
+  <section id="kalender"><h1>Kalender</h1><p>Kommt in Schritt 5.</p></section>
+  <section id="statistik"><h1>Statistik</h1><p>Kommt in Schritt 4.</p></section>
+
+  <section id="einstellungen">
+    <h1>Einstellungen</h1>
+    <p>Design:
+      <select id="design">
+        <option value="weiss">Schlicht weiß</option>
+        <option value="notizheft">Notizheft</option>
+      </select>
+    </p>
+  </section>
+
+  <nav>
+    <button class="aktiv" data-seite="gewohnheiten">Habits</button>
+    <button data-seite="timer">Timer</button>
+    <button data-seite="kalender">Kalender</button>
+    <button data-seite="statistik">Statistik</button>
+    <button data-seite="einstellungen">Mehr</button>
+  </nav>
+
 <script>
-  // Heutiges Datum, z. B. "2026-12-08"
+  if ('serviceWorker' in navigator) navigator.serviceWorker.register('sw.js');
+
+  // Seiten wechseln
+  const knoepfe = document.querySelectorAll('nav button');
+  knoepfe.forEach(function (knopf) {
+    knopf.addEventListener('click', function () {
+      document.querySelectorAll('section, nav button').forEach(function (el) {
+        el.classList.remove('aktiv');
+      });
+      knopf.classList.add('aktiv');
+      document.getElementById(knopf.dataset.seite).classList.add('aktiv');
+    });
+  });
+
+  // Design wählen und merken
+  const auswahl = document.getElementById('design');
+  auswahl.value = localStorage.getItem('design') || 'weiss';
+  document.documentElement.dataset.design = auswahl.value;
+  auswahl.addEventListener('change', function () {
+    document.documentElement.dataset.design = auswahl.value;
+    localStorage.setItem('design', auswahl.value);
+  });
+
+  // Häkchen speichern (pro Tag)
   const heute = new Date().toLocaleDateString('sv');
-
-  const boxen = document.querySelectorAll('input[type="checkbox"]');
-
-  boxen.forEach(function (box) {
-    const name = box.parentElement.textContent.trim();
-    const schluessel = heute + ' ' + name;
-
-    // Beim Öffnen: gespeicherten Zustand laden
+  document.querySelectorAll('input[type="checkbox"]').forEach(function (box) {
+    const schluessel = heute + ' ' + box.parentElement.textContent.trim();
     box.checked = localStorage.getItem(schluessel) === 'ja';
-
-    // Beim Klicken: neuen Zustand speichern
     box.addEventListener('change', function () {
       localStorage.setItem(schluessel, box.checked ? 'ja' : 'nein');
     });
