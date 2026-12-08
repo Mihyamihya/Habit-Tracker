@@ -9,6 +9,8 @@
   <link rel="manifest" href="manifest.json">
   <link rel="apple-touch-icon" href="icon.png">
 
+  <link rel="stylesheet" crossorigin href="https://fonts.googleapis.com/css2?family=Lora:wght@400;700&family=Patrick+Hand&display=swap">
+
   <style>
     :root {
       --background: #ffffff;
@@ -41,8 +43,8 @@
       margin: 0;
       background: var(--background);
       color: var(--text);
-      font-family: Inter, -apple-system, BlinkMacSystemFont,
-                   "Segoe UI", sans-serif;
+      font-family: var(--font, Inter, -apple-system, BlinkMacSystemFont,
+                   "Segoe UI", sans-serif);
       font-size: 14px;
     }
 
@@ -278,6 +280,9 @@
     .habit-info { flex: 1; min-width: 0; overflow-wrap: anywhere; }
     .delete { border: none; background: none; color: var(--muted); font-size: 22px; padding: 6px 10px; }
 
+    :root[data-font="lora"] { --font: Lora, "Hiragino Mincho ProN", "Yu Mincho", serif; }
+    :root[data-font="hand"] { --font: "Patrick Hand", "Hiragino Maru Gothic ProN", cursive; }
+
     /* TIMER */
 
     .clock-card { text-align: center; margin-bottom: 24px; }
@@ -402,7 +407,7 @@
       </button>
 
       <button class="nav-button" data-page="calendar">
-        <span class="nav-icon">▦</span>
+        <span class="nav-icon"><svg viewBox="0 0 24 24" width="1em" height="1em" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" aria-hidden="true" style="vertical-align:-0.12em"><rect x="3" y="5" width="18" height="16" rx="3"/><path d="M3 10h18M8 3v4M16 3v4M8 14h.01M12 14h.01M16 14h.01M8 17.5h.01M12 17.5h.01"/></svg></span>
         Kalender
       </button>
 
@@ -642,18 +647,25 @@
             </div>
           </div>
 
-          <span>Deutsch</span>
+          <select id="language">
+            <option value="de">Deutsch</option>
+            <option value="ja">日本語</option>
+          </select>
         </div>
 
         <div class="setting-row">
           <div>
-            <strong>Schriftgröße</strong>
+            <strong>Schriftart</strong>
             <div class="setting-description">
-              Lesbarkeit anpassen
+              Aussehen der Schrift
             </div>
           </div>
 
-          <span>Standard</span>
+          <select id="font">
+            <option value="standard">Standard</option>
+            <option value="lora">Lora (Serif)</option>
+            <option value="hand">Handschrift</option>
+          </select>
         </div>
 
       </div>
@@ -685,7 +697,7 @@
     </button>
 
     <button class="nav-button" data-page="calendar">
-      <span class="nav-icon">▦</span>
+      <span class="nav-icon"><svg viewBox="0 0 24 24" width="1em" height="1em" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" aria-hidden="true" style="vertical-align:-0.12em"><rect x="3" y="5" width="18" height="16" rx="3"/><path d="M3 10h18M8 3v4M16 3v4M8 14h.01M12 14h.01M16 14h.01M8 17.5h.01M12 17.5h.01"/></svg></span>
       Kalender
     </button>
 
@@ -705,6 +717,104 @@
 
 <script>
 
+  // SPRACHE (muss vor allem anderen laufen)
+
+  const lang = localStorage.getItem('language') || 'de';
+  const tr = (de, ja) => lang === 'ja' ? ja : de;
+  const JA = {"0 min": "0分",
+    "80 min": "80分",
+    "Gewohnheiten": "習慣",
+    "Habits": "習慣",
+    "Timer": "タイマー",
+    "Kalender": "カレンダー",
+    "Statistiken": "統計",
+    "Statistik": "統計",
+    "Einstellungen": "設定",
+    "Mehr": "その他",
+    "MENU": "メニュー",
+    "Baue Routinen auf und verfolge deinen Fortschritt.": "ルーティンを作って、進み具合を記録しよう。",
+    "Heutiger Fortschritt": "今日の進捗",
+    "Gewohnheiten erledigt": "達成した習慣",
+    "Aktuelle Streak": "連続記録",
+    "Tage, an denen alles Tägliche erledigt war": "毎日の習慣をすべて達成した日数",
+    "Wochenfortschritt": "今週の進捗",
+    "Erreichte Wochenziele": "週目標の達成率",
+    "Heute": "今日",
+    "Gestern nachtragen": "昨日の分を記録",
+    "Täglich": "毎日",
+    "Wöchentlich": "毎週",
+    "Neue Gewohnheit": "新しい習慣",
+    "Name, z. B. Uni-Aufgaben": "名前（例：大学の課題）",
+    "Hinzufügen": "追加",
+    "1× pro Woche": "週1回",
+    "2× pro Woche": "週2回",
+    "3× pro Woche": "週3回",
+    "4× pro Woche": "週4回",
+    "5× pro Woche": "週5回",
+    "6× pro Woche": "週6回",
+    "Timer & Stoppuhr": "タイマー・ストップウォッチ",
+    "Behalte im Blick, wofür du deine Zeit verwendest.": "何に時間を使っているか確認しよう。",
+    "Stoppuhr": "ストップウォッチ",
+    "Rubrik": "カテゴリー",
+    "+ Rubrik": "＋カテゴリー",
+    "Rubrik löschen": "カテゴリーを削除",
+    "Dauer in Minuten": "時間（分）",
+    "Start": "スタート",
+    "Beenden & speichern": "終了して保存",
+    "Verwerfen": "破棄",
+    "Heute erfasst:": "今日の記録：",
+    "Plane deine Termine und visualisiere deine Aktivität.": "予定を立てて、活動を可視化しよう。",
+    "Termine heute": "今日の予定",
+    "Pendelzeit heute": "今日の通学時間",
+    "Pendelzeit pro Tag": "1日の通学時間",
+    "Kalender & Heatmap": "カレンダーとヒートマップ",
+    "Hier entwickeln wir deine Terminplanung, automatische Pendelzeit und Aktivitätsübersicht.": "予定管理、通学時間の自動計算、活動の一覧をここに作ります。",
+    "Analysiere, wie du deine Zeit verwendest.": "時間の使い方を分析しよう。",
+    "1 Woche": "1週間",
+    "1 Monat": "1か月",
+    "3 Monate": "3か月",
+    "6 Monate": "6か月",
+    "1 Jahr": "1年",
+    "Gesamte Zeit": "合計時間",
+    "Aktive Kategorien": "使用カテゴリー",
+    "Tagesdurchschnitt": "1日の平均",
+    "Über den ganzen Zeitraum": "期間全体の平均",
+    "Zeit pro Rubrik": "カテゴリー別の時間",
+    "Gestalte deine App nach deinen Vorstellungen.": "アプリを自分好みにしよう。",
+    "Darstellung": "表示",
+    "Design": "デザイン",
+    "Erscheinungsbild der Anwendung": "アプリの見た目",
+    "Schlicht weiß": "シンプルな白",
+    "Notizheft": "ノート風",
+    "Sprache": "言語",
+    "Anwendungssprache": "アプリの表示言語",
+    "Schriftart": "フォント",
+    "Aussehen der Schrift": "文字の見た目",
+    "Standard": "標準",
+    "Lora (Serif)": "Lora（明朝風）",
+    "Handschrift": "手書き風",
+    "Konto": "アカウント",
+    "Kontoverwaltung": "アカウント管理",
+    "Benutzerkonto und Synchronisierung werden zu einem späteren Zeitpunkt ergänzt.": "アカウントと同期は後で追加します。"};
+
+  if (lang === 'ja') {
+    document.documentElement.lang = 'ja';
+    const lookup = text => JA[text.replace(/\s+/g, ' ').trim()];
+    const walker = document.createTreeWalker(document.body, NodeFilter.SHOW_TEXT);
+    while (walker.nextNode()) {
+      const node = walker.currentNode;
+      if (!node.parentElement.closest('script, #language') && lookup(node.nodeValue)) {
+        node.nodeValue = lookup(node.nodeValue);
+      }
+    }
+    document.querySelectorAll('[placeholder], [aria-label]').forEach(el => {
+      ['placeholder', 'aria-label'].forEach(name => {
+        const value = el.getAttribute(name);
+        if (value && lookup(value)) el.setAttribute(name, lookup(value));
+      });
+    });
+  }
+
   // SERVICE WORKER
 
   if ('serviceWorker' in navigator) {
@@ -716,7 +826,7 @@
 
   const dateElement = document.getElementById('current-date');
 
-  dateElement.textContent = new Intl.DateTimeFormat('de-DE', {
+  dateElement.textContent = new Intl.DateTimeFormat(tr('de-DE', 'ja-JP'), {
     weekday: 'long',
     day: 'numeric',
     month: 'long',
@@ -768,8 +878,27 @@
     localStorage.setItem('theme', themeSelect.value);
   });
 
+  // SCHRIFT UND SPRACHE
+
+  const fontSelect = document.getElementById('font');
+  fontSelect.value = localStorage.getItem('font') || 'standard';
+  document.documentElement.dataset.font = fontSelect.value;
+  fontSelect.addEventListener('change', () => {
+    document.documentElement.dataset.font = fontSelect.value;
+    localStorage.setItem('font', fontSelect.value);
+  });
+
+  const languageSelect = document.getElementById('language');
+  languageSelect.value = lang;
+  languageSelect.addEventListener('change', () => {
+    localStorage.setItem('language', languageSelect.value);
+    location.reload();
+  });
+
   // GEWOHNHEITEN
   const plural = (n, one, many) => n + ' ' + (n === 1 ? one : many);
+  const days = n => tr(plural(n, 'Tag', 'Tage'), n + '日');
+  const weeksText = n => tr(plural(n, 'Woche', 'Wochen'), n + '週');
   // goal 0 = täglich, sonst Anzahl pro Woche (Montag bis Sonntag)
 
   const dayKey = date => date.toLocaleDateString('sv');
@@ -820,7 +949,7 @@
     habits.forEach(habit => {
       const row = element('div', 'card habit', '');
       const check = element('button', 'check' + (isDone(habit, selected) ? ' done' : ''), '✓');
-      check.setAttribute('aria-label', habit.name + ' abhaken');
+      check.setAttribute('aria-label', habit.name + tr(' abhaken', 'を完了'));
       check.setAttribute('aria-pressed', isDone(habit, selected));
       check.addEventListener('click', () => {
         const key = dayKey(selected);
@@ -831,18 +960,18 @@
 
       let text;
       if (habit.goal === 0) {
-        text = 'Streak: ' + plural(streak(now, 1, d => isDone(habit, d)), 'Tag', 'Tage');
+        text = tr('Streak: ', '連続：') + days(streak(now, 1, d => isDone(habit, d)));
       } else {
         const weeks = streak(monday(now), 7, start => weekCount(habit, start) >= habit.goal);
-        text = 'Diese Woche ' + weekCount(habit, monday(now)) + '/' + habit.goal + ' · Streak: ' + plural(weeks, 'Woche', 'Wochen');
+        text = tr('Diese Woche ', '今週 ') + weekCount(habit, monday(now)) + '/' + habit.goal + tr(' · Streak: ', '・連続：') + weeksText(weeks);
       }
       const info = element('div', 'habit-info', '');
       info.append(element('strong', '', habit.name), element('div', 'setting-description', text));
 
       const edit = element('button', 'delete', '✎');
-      edit.setAttribute('aria-label', habit.name + ' umbenennen');
+      edit.setAttribute('aria-label', habit.name + tr(' umbenennen', 'の名前を変更'));
       edit.addEventListener('click', () => {
-        const name = (prompt('Neuer Name:', habit.name) || '').trim().slice(0, 60);
+        const name = (prompt(tr('Neuer Name:', '新しい名前：'), habit.name) || '').trim().slice(0, 60);
         if (!name) return; // abgebrochen oder leer
         habit.name = name;
         save();
@@ -850,9 +979,9 @@
       });
 
       const remove = element('button', 'delete', '×');
-      remove.setAttribute('aria-label', habit.name + ' löschen');
+      remove.setAttribute('aria-label', habit.name + tr(' löschen', 'を削除'));
       remove.addEventListener('click', () => {
-        if (!confirm('"' + habit.name + '" mit allen Einträgen löschen?')) return;
+        if (!confirm(tr('"' + habit.name + '" mit allen Einträgen löschen?', '「' + habit.name + '」と記録をすべて削除しますか？'))) return;
         habits = habits.filter(h => h !== habit);
         save();
         render();
@@ -869,7 +998,7 @@
 
     document.getElementById('today-progress').textContent =
       daily.filter(h => isDone(h, now)).length + ' / ' + daily.length;
-    document.getElementById('current-streak').textContent = plural(streak(now, 1, allDailyDone), 'Tag', 'Tage');
+    document.getElementById('current-streak').textContent = days(streak(now, 1, allDailyDone));
     document.getElementById('week-progress').textContent =
       (goalSum ? Math.round(reached / goalSum * 100) : 0) + ' %';
   }
@@ -921,7 +1050,7 @@
   const pad = n => String(n).padStart(2, '0');
   const clockText = sec => (sec >= 3600 ? Math.floor(sec / 3600) + ':' : '') +
     pad(Math.floor(sec / 60) % 60) + ':' + pad(Math.floor(sec % 60));
-  const duration = sec => sec < 60 ? Math.round(sec) + ' s' : Math.round(sec / 60) + ' min';
+  const duration = sec => sec < 60 ? Math.round(sec) + tr(' s', '秒') : Math.round(sec / 60) + tr(' min', '分');
 
   function beep() {
     if (navigator.vibrate) navigator.vibrate([300, 100, 300]);
@@ -938,7 +1067,7 @@
   function finish(seconds) {
     if (seconds >= 1) {
       sessions.push({ id: Date.now(), category: run.category, date: run.date, seconds: Math.round(seconds) });
-      $('timer-message').textContent = duration(seconds) + ' für ' + run.category + ' gespeichert.';
+      $('timer-message').textContent = tr(duration(seconds) + ' für ' + run.category + ' gespeichert.', run.category + 'に' + duration(seconds) + 'を保存しました。');
     }
     run = null;
     store();
@@ -967,7 +1096,7 @@
     });
     ['category', 'add-category', 'delete-category', 'minutes'].forEach(id => $(id).disabled = !!run);
     $('minutes-row').hidden = mode !== 'timer';
-    $('start').textContent = !run ? 'Start' : run.since ? 'Pause' : 'Weiter';
+    $('start').textContent = !run ? tr('Start', 'スタート') : run.since ? tr('Pause', '一時停止') : tr('Weiter', '再開');
     $('finish').hidden = $('discard').hidden = !run;
 
     const todays = sessions.filter(x => x.date === dayKey(today()));
@@ -978,9 +1107,9 @@
       info.append(element('strong', '', session.category),
                   element('div', 'setting-description', duration(session.seconds)));
       const remove = element('button', 'delete', '×');
-      remove.setAttribute('aria-label', 'Eintrag löschen');
+      remove.setAttribute('aria-label', tr('Eintrag löschen', '記録を削除'));
       remove.addEventListener('click', () => {
-        if (!confirm('Diesen Eintrag löschen?')) return;
+        if (!confirm(tr('Diesen Eintrag löschen?', 'この記録を削除しますか？'))) return;
         sessions = sessions.filter(x => x !== session);
         store();
         renderTimer();
@@ -996,7 +1125,7 @@
 
   let statDays = 7;
   const longDuration = sec => sec < 3600 ? duration(sec)
-    : Math.floor(Math.round(sec / 60) / 60) + ' h ' + (Math.round(sec / 60) % 60) + ' min';
+    : Math.floor(Math.round(sec / 60) / 60) + tr(' h ', '時間') + (Math.round(sec / 60) % 60) + tr(' min', '分');
 
   function renderStats() {
     const from = dayKey(addDays(today(), -(statDays - 1)));
@@ -1021,7 +1150,7 @@
       row.append(head, track);
       return row;
     }));
-    if (!sorted.length) $('chart').textContent = 'In diesem Zeitraum wurde noch keine Zeit erfasst.';
+    if (!sorted.length) $('chart').textContent = tr('In diesem Zeitraum wurde noch keine Zeit erfasst.', 'この期間の記録はまだありません。');
   }
 
   document.querySelectorAll('[data-days]').forEach(button => {
@@ -1043,8 +1172,8 @@
 
     if (!run) {
       const target = Math.round(Number($('minutes').value) * 60);
-      if (!$('category').value) { $('timer-message').textContent = 'Leg zuerst eine Rubrik an.'; return; }
-      if (mode === 'timer' && !(target > 0)) { $('timer-message').textContent = 'Gib eine Dauer ein.'; return; }
+      if (!$('category').value) { $('timer-message').textContent = tr('Leg zuerst eine Rubrik an.', '先にカテゴリーを作ってください。'); return; }
+      if (mode === 'timer' && !(target > 0)) { $('timer-message').textContent = tr('Gib eine Dauer ein.', '時間を入力してください。'); return; }
       run = { mode, category: $('category').value, date: dayKey(today()), target, before: 0, since: Date.now() };
       $('timer-message').textContent = '';
     } else if (run.since) {
@@ -1059,7 +1188,7 @@
 
   $('finish').addEventListener('click', () => finish(elapsed()));
   $('discard').addEventListener('click', () => {
-    if (!confirm('Diese Zeit wirklich verwerfen?')) return;
+    if (!confirm(tr('Diese Zeit wirklich verwerfen?', 'この時間を破棄しますか？'))) return;
     run = null;
     store();
     renderTimer();
@@ -1069,7 +1198,7 @@
   $('category').addEventListener('change', () => localStorage.setItem('category', $('category').value));
 
   $('add-category').addEventListener('click', () => {
-    const name = (prompt('Name der neuen Rubrik:') || '').trim().slice(0, 40);
+    const name = (prompt(tr('Name der neuen Rubrik:', '新しいカテゴリー名：')) || '').trim().slice(0, 40);
     if (!name) return;
     if (!categories.includes(name)) categories.push(name);
     localStorage.setItem('category', name);
@@ -1079,7 +1208,7 @@
 
   $('delete-category').addEventListener('click', () => {
     const name = $('category').value;
-    if (!name || !confirm('Rubrik "' + name + '" löschen? Erfasste Zeiten bleiben erhalten.')) return;
+    if (!name || !confirm(tr('Rubrik "' + name + '" löschen? Erfasste Zeiten bleiben erhalten.', 'カテゴリー「' + name + '」を削除しますか？記録した時間は残ります。'))) return;
     categories = categories.filter(c => c !== name);
     store();
     renderTimer();
