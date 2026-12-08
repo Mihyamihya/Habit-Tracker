@@ -318,7 +318,7 @@
     .bar-row { margin: 10px 0 16px; overflow-wrap: anywhere; }
     .bar-head { display: flex; justify-content: space-between; gap: 12px; margin-bottom: 6px; }
     .bar-track { height: 14px; border-radius: 7px; background: var(--surface-soft); }
-    .bar { height: 100%; min-width: 6px; border-radius: 7px; background: var(--gradient); }
+    .bar { height: 100%; min-width: 6px; border-radius: 7px; background: var(--gradient); transition: width 0.6s ease; }
 
     /* SETTINGS */
 
@@ -582,7 +582,7 @@
       <div class="setting-description">Termin antippen für Details oder zum Löschen.</div>
 
       <h2 class="section-title">Neuer Termin</h2>
-      <form class="card event-form" id="event-form">
+      <form class="card event-form" id="event-form" novalidate>
         <input id="event-title" placeholder="Titel, z. B. Uni-Unterricht" maxlength="60" required>
         <label><span>Datum (erster Termin)</span><input type="date" id="event-date" required></label>
         <label><span>Von</span><input type="time" id="event-start" required></label>
@@ -635,6 +635,7 @@
 
       <h2 class="section-title">Zeit pro Rubrik</h2>
       <div class="card" id="chart"></div>
+      <div class="setting-description">Ein voller Balken entspricht im Schnitt 2 Stunden pro Tag.</div>
 
     </section>
 
@@ -747,7 +748,8 @@
 
   const lang = localStorage.getItem('language') || 'de';
   const tr = (de, ja) => lang === 'ja' ? ja : de;
-  const JA = {"Termin antippen für Details oder zum Löschen.": "予定をタップすると詳細と削除ができます。",
+  const JA = {"Ein voller Balken entspricht im Schnitt 2 Stunden pro Tag.": "バーが満タンになるのは、1日平均2時間です。",
+    "Termin antippen für Details oder zum Löschen.": "予定をタップすると詳細と削除ができます。",
     "Aufgestanden um": "起床時間",
     "Jetzt": "今",
     "Diese Woche": "今週",
@@ -1165,6 +1167,8 @@
   // STATISTIK
 
   let statDays = 7;
+  const FULL_BAR_PER_DAY = 2 * 3600; // voller Balken = im Schnitt 2 Stunden pro Tag
+  const barWidths = {};              // alte Breiten, damit die Balken sichtbar schrumpfen
   const longDuration = sec => sec < 3600 ? duration(sec)
     : Math.floor(Math.round(sec / 60) / 60) + tr(' h ', '時間') + (Math.round(sec / 60) % 60) + tr(' min', '分');
 
@@ -1186,7 +1190,11 @@
       head.append(element('strong', '', name), element('span', '', longDuration(seconds)));
       const track = element('div', 'bar-track', '');
       const bar = element('div', 'bar', '');
-      bar.style.width = (seconds / sorted[0][1] * 100) + '%';
+      // Maßstab wächst mit dem Zeitraum; wer darüber liegt, bestimmt selbst den Maßstab
+      const width = seconds / Math.max(statDays * FULL_BAR_PER_DAY, sorted[0][1]) * 100 + '%';
+      bar.style.width = barWidths[name] || '0%';
+      barWidths[name] = width;
+      requestAnimationFrame(() => requestAnimationFrame(() => bar.style.width = width));
       track.append(bar);
       row.append(head, track);
       return row;
@@ -1340,9 +1348,19 @@
       start: $('event-start').value, end: $('event-end').value, weekly: $('event-weekly').checked,
       until: $('event-weekly').checked ? $('event-until').value : '', commute: $('event-commute').checked
     };
-    if (!event.title) return;
+    const missing = [
+      [event.title, tr('Titel', 'タイトル')], [event.date, tr('Datum', '日付')],
+      [event.start, tr('Von', '開始')], [event.end, tr('Bis', '終了')]
+    ].filter(([value]) => !value).map(([, label]) => label);
+    if (missing.length) {
+      const text = tr('Bitte noch ausfüllen: ', '入力してください：') + missing.join(', ');
+      $('event-message').textContent = text;
+      alert(text);
+      return;
+    }
     if (event.end <= event.start || (event.until && event.until < event.date)) {
       $('event-message').textContent = tr('Das Ende muss nach dem Anfang liegen.', '終了は開始より後にしてください。');
+      alert($('event-message').textContent);
       return;
     }
     events.push(event);
@@ -1352,6 +1370,7 @@
     $('event-message').textContent = tr('Termin gespeichert.', '予定を保存しました。');
     weekShift = Math.round((monday(fromKey(event.date)) - monday(today())) / 604800000);
     renderCalendar();
+    $('week').scrollIntoView({ behavior: 'smooth', block: 'center' }); // gespeicherten Termin zeigen
   });
 
   document.addEventListener('visibilitychange', () => { if (!document.hidden) renderCalendar(); });
